@@ -1,0 +1,15 @@
+import type { Metadata } from "next";
+import { getActiveTicketToken, getDeviceId } from "@/lib/device";
+import { getQueueSnapshot } from "@/lib/queue/snapshot";
+import { JoinQueue } from "./join-queue";
+
+export const metadata: Metadata = { title: "Ambil nomor" };
+
+export default async function Page() {
+  const deviceId = await getDeviceId();
+  const [snapshot, activeToken] = await Promise.all([
+    getQueueSnapshot(),
+    deviceId ? getActiveTicketToken(deviceId) : null,
+  ]);
+  return <JoinQueue initial={snapshot} activeToken={activeToken} />;
+}

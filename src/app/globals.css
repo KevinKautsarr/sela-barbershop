@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+@theme {
+  --color-lapangan: #00664b;
+  --color-lapangan-tua: #004a37;
+  --color-garis: #ffffff;
+  --color-matras: #eaf3ee;
+  --color-tinta: #0f241d;
+  --color-redup: #476057;
+  --color-tepi: #6b857b;
+  --color-kok: #ffd43b;
+  --color-biru: #1d4e9e;
+  --color-merah: #b3261e;
+
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+
+  --radius-kartu: 4px;
+  --radius-kontrol: 10px;
+  --radius-panel: 14px;
+
+  --ease-balik: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-matras);
+    color: var(--color-tinta);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-biru);
+    outline-offset: 2px;
+  }
+
+  .di-hijau :focus-visible {
+    outline-color: var(--color-garis);
+  }
+
+  ::selection {
+    background: var(--color-lapangan);
+    color: var(--color-garis);
+  }
+}
+
+/* Angka papan skor dan judul besar. */
+@utility angka {
+  font-stretch: 125%;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Papan angka -------------------------------------------------------------- */
+@layer components {
+  .angka-hp,
+  .angka-tv {
+    display: block;
+    line-height: 0;
+  }
+  .angka-hp {
+    font-size: 6rem;
+  }
+  @media (min-width: 64rem) {
+    .angka-hp {
+      font-size: 10rem;
+    }
+  }
+  .angka-tv {
+    font-size: clamp(8rem, min(18vw, 34vh), 20rem);
+  }
+
+  /* Ukuran isi poster mengikuti lebarnya, jadi pratinjau sama dengan hasil cetak. */
+  .poster {
+    container-type: size;
+    print-color-adjust: exact;
+  }
+
+  .papan {
+    --kartu: var(--color-lapangan-tua);
+    --isi: var(--color-garis);
+    display: inline-flex;
+    gap: 0.05em;
+    font-stretch: 125%;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--isi);
+  }
+  .papan[data-tone="kok"] {
+    --kartu: var(--color-kok);
+    --isi: var(--color-tinta);
+  }
+
+  .kartu {
+    position: relative;
+    display: block;
+    width: 0.84em;
+    height: 1.08em;
+    perspective: 4em;
+  }
+  /* Engsel di tengah kartu. */
+  .kartu::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 1px) 0 auto;
+    height: 2px;
+    background: color-mix(in srgb, var(--kartu) 70%, black);
+    z-index: 2;
+  }
+
+  .paruh {
+    position: absolute;
+    inset-inline: 0;
+    height: 50%;
+    overflow: hidden;
+    background: var(--kartu);
+    backface-visibility: hidden;
+  }
+  .paruh > span {
+    position: absolute;
+    inset-inline: 0;
+    height: 1.08em;
+    line-height: 1.08em;
+    text-align: center;
+  }
+  .paruh-atas {
+    top: 0;
+    border-radius: var(--radius-kartu) var(--radius-kartu) 0 0;
+    transform-origin: bottom;
+  }
+  .paruh-atas > span {
+    top: 0;
+  }
+  .paruh-bawah {
+    bottom: 0;
+    border-radius: 0 0 var(--radius-kartu) var(--radius-kartu);
+    transform-origin: top;
+  }
+  .paruh-bawah > span {
+    bottom: 0;
+  }
+
+  .paruh-atas.paruh-balik {
+    z-index: 1;
+    animation: balik-turun 210ms ease-in both;
+  }
+  .paruh-bawah.paruh-balik {
+    z-index: 1;
+    animation: balik-tutup 210ms var(--ease-balik) 210ms both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .paruh-atas.paruh-balik {
+      display: none;
+    }
+    .paruh-bawah.paruh-balik {
+      animation: none;
+    }
+  }
+}
+
+@keyframes balik-turun {
+  to {
+    transform: rotateX(-90deg);
+  }
+}
+@keyframes balik-tutup {
+  from {
+    transform: rotateX(90deg);
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "name": "sela-barbershop",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:unit": "vitest run --project unit --project ui",
+    "test:db": "vitest run --project db",
+    "test:e2e": "playwright test",
+    "setup:env": "tsx scripts/local-env.ts",
+    "seed:staff": "tsx scripts/seed-staff.ts",
+    "db:reset": "supabase db reset && npm run seed:staff",
+    "demo:day": "tsx scripts/demo-day.ts"
+  },
+  "dependencies": {
+    "@supabase/ssr": "latest",
+    "@supabase/supabase-js": "latest",
+    "next": "16.5.3",
+    "qrcode": "latest",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "latest",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "latest",
+    "@playwright/test": "latest",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@testing-library/dom": "latest",
+    "@testing-library/jest-dom": "latest",
+    "@testing-library/react": "latest",
+    "@testing-library/user-event": "latest",
+    "@types/node": "^22",
+    "@types/qrcode": "latest",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "jsdom": "latest",
+    "supabase": "latest",
+    "tailwindcss": "4.3.3",
+    "tsx": "latest",
+    "typescript": "^5",
+    "vitest": "latest"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module"
+}
