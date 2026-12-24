@@ -85,7 +85,7 @@
     }
   }
   .angka-tv {
-    font-size: clamp(8rem, 22vw, 20rem);
+    font-size: clamp(8rem, min(18vw, 34vh), 20rem);
   }
 
   .papan {
