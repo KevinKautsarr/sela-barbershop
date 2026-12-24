@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { queueErrorMessage } from "@/lib/queue/errors";
 import { createServerClient } from "@/lib/supabase/server";
 
 export type LoginState = { email: string; error?: string };
@@ -17,6 +18,12 @@ export async function loginAction(_previous: LoginState, form: FormData): Promis
     return { email, error: "Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi." };
   }
   if (error) return { email, error: "Belum berhasil masuk. Coba lagi." };
+  const role = await client.rpc("staff_role");
+  if (role.error) return { email, error: "Belum berhasil masuk. Coba lagi." };
+  if (!role.data) {
+    await client.auth.signOut({ scope: "local" });
+    return { email, error: queueErrorMessage("NOT_STAFF") };
+  }
   redirect("/kapster");
 }
 
