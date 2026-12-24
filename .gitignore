@@ -1,0 +1,46 @@
+# rahasia
+.env*
+!.env.example
+*.pem
+*.key
+
+# dokumen kerja internal (hanya di komputer ini)
+/docs/superpowers/
+/PRODUCT.md
+/DESIGN.md
+/CLAUDE.md
+/AGENTS.md
+/.claude/
+/.impeccable/
+/.superpowers/
+
+# dependensi
+node_modules/
+
+# hasil build
+/.next/
+/out/
+/build/
+*.tsbuildinfo
+next-env.d.ts
+
+# hasil tes
+/coverage/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.auth/
+
+# supabase lokal
+/supabase/.temp/
+/supabase/.branches/
+
+# deploy
+.vercel
+
+# log dan sistem
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
