@@ -41,7 +41,7 @@ for (const [width, height] of [
 ]) {
   test(`penuh sekalipun tidak perlu digulir di ${width}x${height}`, async ({ page }) => {
     const extra = [4, 5, 6].map((chair_no) => ({ name: `Kapster ${chair_no}`, chair_no, status: "available" }));
-    const added = must(await admin.from("barbers").insert(extra).select("id"));
+    must(await admin.from("barbers").insert(extra).select("id"));
     try {
       for (let i = 0; i < 30; i++) await taken();
       must(await admin.from("tickets").update({ number: 128 }).eq("number", 1).select());
@@ -61,7 +61,6 @@ for (const [width, height] of [
       expect(overflow).toEqual({ x: 0, y: 0, clipped: 0 });
     } finally {
       await resetDb();
-      must(await admin.from("barbers").delete().in("id", added.map((b) => b.id)).select());
     }
   });
 }

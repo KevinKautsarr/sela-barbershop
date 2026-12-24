@@ -51,6 +51,11 @@ export function must<T>(result: { data: T; error: { message: string } | null }):
 export async function resetDb(shop: Record<string, unknown> = {}) {
   must(await admin.from("tickets").delete().gte("number", 0).select("id"));
   must(await admin.from("daily_counters").delete().gte("last_number", 0).select());
+  // Baris tambahan dari tes sebelumnya; data contoh memakai id tetap.
+  const barbers = `(${ids.rian},${ids.bayu},${ids.dimas})`;
+  const services = `(${ids.potong},${ids.potongCuci},${ids.cukurJenggot},${ids.potongJenggot})`;
+  must(await admin.from("barbers").delete().not("id", "in", barbers).select("id"));
+  must(await admin.from("services").delete().not("id", "in", services).select("id"));
   must(await admin.from("barbers").update({ status: "available", is_active: true, commission_pct: 40 }).gte("chair_no", 0).select("id"));
   must(await admin.from("services").update({ is_active: true }).gte("sort", 0).select("id"));
   must(await admin.from("services").update({ price_idr: 45000, duration_min: 30 }).eq("id", ids.potong).select("id"));
