@@ -60,6 +60,14 @@ test("begitu tersambung, data diambil ulang untuk menutup celah", async () => {
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
+test("diambil sekali lagi 5 detik kemudian, untuk sinyal yang hilang saat aliran baru disiapkan", async () => {
+  start();
+  await tick(4_000);
+  fetchMock.mockClear();
+  await tick(1_500);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
 test("HP yang dibuka lagi langsung mengambil data", async () => {
   start();
   await tick(1000);
@@ -93,9 +101,9 @@ test("berhenti total ketika tidak aktif lagi", async () => {
 
 test("polling 60 detik saat tersambung, 10 detik saat putus", async () => {
   start();
-  await tick(1000);
+  await tick(6000);
   fetchMock.mockClear();
-  await tick(58_000);
+  await tick(53_000);
   expect(fetchMock).not.toHaveBeenCalled();
   await tick(3_000);
   expect(fetchMock).toHaveBeenCalledTimes(1);

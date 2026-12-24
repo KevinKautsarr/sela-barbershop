@@ -5,6 +5,8 @@ import { connectionState, type LiveState } from "./connection";
 import { subscribeToQueue } from "./signal";
 
 const DEBOUNCE = 300;
+/** Realtime bisa melewatkan sinyal di detik-detik pertama setelah tersambung. */
+const SETTLE = 5_000;
 const POLL_JOINED = 60_000;
 const POLL_DISCONNECTED = 10_000;
 const CLOCK = 5_000;
@@ -50,6 +52,7 @@ export function useLive<T extends { serverTime: string }>(
   useEffect(() => {
     if (!active) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let settle: ReturnType<typeof setTimeout> | undefined;
     const schedule = () => {
       timer ??= setTimeout(() => {
         timer = undefined;
@@ -66,7 +69,10 @@ export function useLive<T extends { serverTime: string }>(
       onSignal: schedule,
       onJoined: (value) => {
         setJoined(value);
-        if (value) schedule();
+        clearTimeout(settle);
+        if (!value) return;
+        schedule();
+        settle = setTimeout(schedule, SETTLE - DEBOUNCE);
       },
     });
     const clock = setInterval(() => setNow(Date.now()), CLOCK);
@@ -75,6 +81,7 @@ export function useLive<T extends { serverTime: string }>(
     return () => {
       unsubscribe();
       clearTimeout(timer);
+      clearTimeout(settle);
       clearInterval(clock);
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);
