@@ -10,7 +10,10 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test:unit": "vitest run --project unit --project ui",
     "test:db": "vitest run --project db",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "setup:env": "tsx scripts/local-env.ts",
+    "seed:staff": "tsx scripts/seed-staff.ts",
+    "db:reset": "supabase db reset && npm run seed:staff"
   },
   "dependencies": {
     "@supabase/ssr": "latest",
@@ -45,5 +48,6 @@
   },
   "engines": {
     "node": ">=22"
-  }
+  },
+  "type": "module"
 }
