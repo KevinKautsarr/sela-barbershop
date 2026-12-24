@@ -79,6 +79,11 @@
   .angka-hp {
     font-size: 6rem;
   }
+  @media (min-width: 64rem) {
+    .angka-hp {
+      font-size: 10rem;
+    }
+  }
   .angka-tv {
     font-size: clamp(8rem, 22vw, 20rem);
   }

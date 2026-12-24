@@ -46,3 +46,9 @@ export type TicketView = {
   wait: WaitRange | null;
   serverTime: string;
 };
+
+/** Hasil aksi sekali tekan. */
+export type ActionResult = { ok: true } | { ok: false; message: string };
+
+export type JoinField = "service" | "barber" | "name" | "phone" | "note";
+export type FormState = { fieldErrors?: Partial<Record<JoinField, string>>; formError?: string };

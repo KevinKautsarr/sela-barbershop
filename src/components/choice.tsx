@@ -1,0 +1,48 @@
+import { useId, type ReactNode } from "react";
+
+export function ChoiceGroup({ legend, error, children }: { legend: string; error?: string; children: ReactNode }) {
+  const errorId = useId();
+  return (
+    <fieldset aria-describedby={error ? errorId : undefined}>
+      <legend className="mb-2 text-lg font-semibold">{legend}</legend>
+      <div className="divide-y divide-tinta/12 overflow-hidden rounded-panel border border-tepi bg-garis">{children}</div>
+      {error && (
+        <p id={errorId} className="mt-2 text-sm font-semibold text-merah">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+type ChoiceProps = {
+  name: string;
+  value: string;
+  checked: boolean;
+  onSelect: (value: string) => void;
+  title: string;
+  detail?: string | null;
+  aside: ReactNode;
+  disabled?: boolean;
+};
+
+export function Choice({ name, value, checked, onSelect, title, detail, aside, disabled }: ChoiceProps) {
+  return (
+    <label className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors duration-180 not-has-checked:hover:bg-matras/60 has-checked:bg-matras has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-biru has-disabled:cursor-not-allowed has-disabled:text-redup">
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        disabled={disabled}
+        onChange={() => onSelect(value)}
+        className="size-5 shrink-0 accent-lapangan outline-none"
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
+        {detail && <span className="block text-sm text-redup">{detail}</span>}
+      </span>
+      <span className="shrink-0 text-right text-sm tabular-nums">{aside}</span>
+    </label>
+  );
+}
