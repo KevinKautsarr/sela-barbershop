@@ -108,7 +108,7 @@ test("menambah pelanggan tanpa HP dan menyebutkan nomornya", async ({ page }) =>
   await page.getByRole("button", { name: "Beri nomor" }).click();
   await expect(page.getByRole("region", { name: "Tambah pelanggan" }).getByRole("status")).toContainText("Nomor 1 untuk Pak Joko");
   await expect(waiting(page)).toContainText("Pak Joko");
-  expect(must(await admin.from("tickets").select("source, device_id").single())).toEqual({ source: "staff", device_id: null });
+  expect(must(await admin.from("tickets").select("source").single())).toEqual({ source: "staff" });
 });
 
 test("nama terpanjang muat di 360px dan tombol utama 72px", async ({ page }) => {
@@ -123,4 +123,54 @@ test("nama terpanjang muat di 360px dan tombol utama 72px", async ({ page }) => 
   await button.click();
   await expect(current(page)).toContainText("W".repeat(40));
   expect(await noHorizontalScroll(page)).toBe(true);
+});
+
+test("pelanggan tanpa HP dipindahkan saat kapster pilihannya pulang", async ({ page }) => {
+  await taken({ source: "staff", device: null, barber: ids.rian, name: "Pak Joko" });
+  must(await admin.from("barbers").update({ status: "off" }).eq("id", ids.rian).select());
+  await login(page, "bayu");
+  await expect(page.getByRole("button", { name: "Panggil berikutnya" })).toBeDisabled();
+  await expect(waiting(page)).toContainText("Rian sedang tidak menerima pelanggan");
+  await page.getByRole("button", { name: "Pindahkan nomor 1 ke siapa saja" }).click();
+  await page.getByRole("button", { name: "Panggil berikutnya" }).click();
+  await expect(current(page)).toContainText("Pak Joko");
+});
+
+test("staf membatalkan nomor yang menunggu setelah konfirmasi", async ({ page }) => {
+  const ticket = await taken({ name: "Pak Joko" });
+  await login(page, "kasir");
+  await page.getByRole("button", { name: "Batalkan nomor 1" }).click();
+  expect((await reload(ticket.id)).status).toBe("waiting");
+  await page.getByRole("button", { name: "Ya, batalkan" }).click();
+  await expect(waiting(page)).not.toContainText("Pak Joko");
+  expect((await reload(ticket.id)).status).toBe("cancelled");
+});
+
+test("jawaban hilang saat menambah pelanggan tidak membuat nomor ganda", async ({ page }) => {
+  await login(page, "kasir");
+  await page.getByRole("button", { name: "Tambah pelanggan" }).click();
+  await page.getByLabel("Nama pelanggan").fill("Pak Joko");
+  let dropped = false;
+  await page.route("**/kapster", async (route) => {
+    if (route.request().method() !== "POST" || dropped) return route.continue();
+    dropped = true;
+    await route.fetch();
+    await route.abort("connectionreset");
+  });
+  await page.getByRole("button", { name: "Beri nomor" }).click();
+  await expect(page.getByText("Belum berhasil. Coba lagi.")).toBeVisible();
+  await page.getByRole("button", { name: "Beri nomor" }).click();
+  await expect(page.getByText("Nomor 1 untuk Pak Joko")).toBeVisible();
+  expect(must(await admin.from("tickets").select("id"))).toHaveLength(1);
+});
+
+test("kapster nonaktif tidak bisa masuk", async ({ page }) => {
+  must(await admin.from("barbers").update({ is_active: false }).eq("id", ids.dimas).select());
+  await page.goto("/masuk");
+  await page.getByLabel("Email").fill("dimas@sela.test");
+  await page.getByLabel("Kata sandi").fill(process.env.SEED_STAFF_PASSWORD!);
+  await page.getByRole("button", { name: "Masuk" }).click();
+  await expect(page.getByText("Akun ini tidak punya akses.")).toBeVisible();
+  await page.goto("/kapster");
+  await expect(page).toHaveURL(/\/masuk$/);
 });

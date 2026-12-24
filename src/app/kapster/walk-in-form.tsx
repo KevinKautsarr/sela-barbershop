@@ -11,6 +11,7 @@ type Props = { services: PublicService[]; barbers: PublicBarber[]; onAdded: () =
 
 export function WalkInForm({ services, barbers, onAdded }: Props) {
   const [open, setOpen] = useState(false);
+  const [key, setKey] = useState("");
   const [state, setState] = useState<WalkInState>({});
   const [pending, startTransition] = useTransition();
   const form = useRef<HTMLFormElement>(null);
@@ -22,6 +23,7 @@ export function WalkInForm({ services, barbers, onAdded }: Props) {
   function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
+    values.set("key", key);
     startTransition(async () => {
       try {
         const next = await addWalkInAction({}, values);
@@ -97,6 +99,7 @@ export function WalkInForm({ services, barbers, onAdded }: Props) {
           variant="garis"
           onClick={() => {
             setState({});
+            setKey(crypto.randomUUID());
             setOpen(true);
           }}
         >

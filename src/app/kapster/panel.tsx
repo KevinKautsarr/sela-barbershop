@@ -132,7 +132,7 @@ export function Panel({ initial, ownBarberId, role }: Props) {
             ) : (
               <ol className="mt-2 divide-y divide-tinta/12 border-y border-tinta/12">
                 {waiting.map((t) => (
-                  <WaitingRow key={t.id} ticket={t} barbers={data.barbers} chosen={chosen} />
+                  <WaitingRow key={t.id} ticket={t} barbers={data.barbers} chosen={chosen} pending={pending} onAction={(action) => run(() => transitionAction(t.id, action))} />
                 ))}
               </ol>
             )}
@@ -256,18 +256,64 @@ function CalledActions({ late, grace, pending, onSkip, onReturn }: CalledProps) 
   );
 }
 
-function WaitingRow({ ticket, barbers, chosen }: { ticket: StaffTicket; barbers: PublicBarber[]; chosen: string }) {
+type RowProps = {
+  ticket: StaffTicket;
+  barbers: PublicBarber[];
+  chosen: string;
+  pending: boolean;
+  onAction: (action: "release" | "cancel") => void;
+};
+
+function WaitingRow({ ticket, barbers, chosen, pending, onAction }: RowProps) {
+  const [asking, setAsking] = useState(false);
   const preferred = barbers.find((b) => b.id === ticket.preferredBarberId);
   const mine = ticket.preferredBarberId === null || ticket.preferredBarberId === chosen;
+  const stuck = ticket.preferredBarberId !== null && preferred?.status !== "available";
+  const name = preferred?.name ?? "Kapster pilihannya";
   return (
-    <li className={`flex items-center gap-4 py-3 ${mine ? "" : "text-redup"}`}>
-      <span className="angka min-w-10 text-xl">{ticket.number}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold wrap-anywhere">{ticket.customerName}</span>
-        <span className="block text-sm text-redup">{ticket.serviceName}</span>
-      </span>
-      {ticket.preferredBarberId && (
-        <span className="shrink-0 text-sm font-semibold">Pilih {preferred?.name ?? "kapster lain"}</span>
+    <li className="py-3">
+      <div className={`flex items-center gap-4 ${mine ? "" : "text-redup"}`}>
+        <span className="angka min-w-10 text-xl">{ticket.number}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold wrap-anywhere">{ticket.customerName}</span>
+          <span className="block text-sm text-redup">
+            {ticket.serviceName}
+            {preferred && !stuck && `, pilih ${preferred.name}`}
+          </span>
+        </span>
+        {!asking && (
+          <button
+            type="button"
+            aria-label={`Batalkan nomor ${ticket.number}`}
+            onClick={() => setAsking(true)}
+            className="min-h-12 shrink-0 text-sm font-semibold text-redup underline underline-offset-4 hover:text-merah"
+          >
+            Batalkan
+          </button>
+        )}
+      </div>
+      {stuck && !asking && (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3 pl-14">
+          <p className="text-sm">{name} sedang tidak menerima pelanggan.</p>
+          <Button
+            variant="garis"
+            pending={pending}
+            aria-label={`Pindahkan nomor ${ticket.number} ke siapa saja`}
+            onClick={() => onAction("release")}
+          >
+            Pindah ke siapa saja
+          </Button>
+        </div>
+      )}
+      {asking && (
+        <div className="mt-2 flex flex-wrap gap-3 pl-14">
+          <Button variant="bahaya" pending={pending} onClick={() => onAction("cancel")}>
+            Ya, batalkan
+          </Button>
+          <Button variant="garis" disabled={pending} onClick={() => setAsking(false)}>
+            Tidak jadi
+          </Button>
+        </div>
       )}
     </li>
   );
