@@ -16,12 +16,10 @@ const TIMEOUT = 10_000;
  * Snapshot yang selalu disegarkan: sinyal realtime memicu pengambilan ulang,
  * polling menjadi cadangan. `active = false` menghentikan semuanya.
  */
-export function useLive<T extends { serverTime: string }>(
-  url: string,
-  initial: T,
-  active = true,
-): { data: T; state: LiveState; lastOkAt: number; refresh: () => void } {
-  const [data, setData] = useState(initial);
+export type LiveData<T> = { data: T; state: LiveState; lastOkAt: number; refresh: () => void };
+
+export function useLive<T extends { serverTime: string } | null>(url: string, initial: T, active = true): LiveData<T> {
+  const [data, setData] = useState<T>(initial);
   const [joined, setJoined] = useState(false);
   const [offline, setOffline] = useState(false);
   const [lastOkAt, setLastOkAt] = useState(() => Date.now());
@@ -32,10 +30,10 @@ export function useLive<T extends { serverTime: string }>(
     try {
       const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT) });
       if (!response.ok || !mounted.current) return;
-      const next = (await response.json()) as T;
+      const next = (await response.json()) as NonNullable<T>;
       if (!mounted.current) return;
       // Jawaban bisa datang tidak berurutan; yang lebih tua dibuang.
-      setData((current) => (Date.parse(next.serverTime) >= Date.parse(current.serverTime) ? next : current));
+      setData((current) => (current && Date.parse(next.serverTime) < Date.parse(current.serverTime) ? current : next));
       setLastOkAt(Date.now());
       setNow(Date.now());
     } catch {

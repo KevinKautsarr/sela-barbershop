@@ -163,3 +163,10 @@ test("semua dibersihkan saat halaman ditinggalkan", async () => {
   expect(channel.unsubscribe).toHaveBeenCalledTimes(1);
   expect(fetchMock).not.toHaveBeenCalled();
 });
+
+test("pulih sendiri walau data awal gagal dimuat", async () => {
+  const { result } = renderHook(() => useLive<Data | null>("/api/x", null));
+  act(() => channel.joined(true));
+  await tick(300);
+  expect(result.current.data?.n).toBe(1);
+});
