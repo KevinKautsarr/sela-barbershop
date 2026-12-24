@@ -1,0 +1,87 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { admin, ids, must, resetDb, signInAs, staffPage, taken } from "./helpers";
+
+test.beforeEach(() => resetDb());
+
+async function check(page: Page) {
+  // Warna yang sedang bertransisi bukan keadaan yang dibaca orang.
+  await page.waitForTimeout(250);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .exclude("nextjs-portal")
+    .analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+}
+const call = async () => must(await (await signInAs("rian")).rpc("call_next", { p_barber_id: ids.rian }));
+
+test("halaman umum", async ({ page }) => {
+  await taken();
+  must(await admin.from("barbers").update({ status: "break" }).eq("id", ids.dimas).select());
+  for (const path of ["/", "/antre", "/masuk", "/tidak-ada"]) {
+    await page.goto(path);
+    await check(page);
+  }
+});
+
+test("form dengan kesalahan", async ({ page }) => {
+  await page.goto("/antre");
+  await page.getByText("Tambah WhatsApp atau catatan").click();
+  await page.getByLabel("Nomor WhatsApp").fill("123");
+  await page.getByRole("button", { name: "Ambil nomor" }).click();
+  await expect(page.getByText("Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.")).toBeVisible();
+  await check(page);
+});
+
+test("halaman nomor di setiap status", async ({ page }) => {
+  await taken();
+  const mine = await taken({ barber: ids.dimas });
+  const url = `/t/${mine.token}`;
+  await page.goto(url);
+  await check(page);
+  must(await admin.from("barbers").update({ status: "break" }).eq("id", ids.dimas).select());
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Pindah ke siapa saja" })).toBeVisible();
+  await page.getByRole("button", { name: "Batalkan nomor" }).click();
+  await check(page);
+  for (const status of ["called", "serving", "done", "skipped", "cancelled"]) {
+    must(await admin.from("tickets").update({ status, barber_id: ids.dimas }).eq("id", mine.id).select());
+    await page.goto(url);
+    await check(page);
+  }
+});
+
+test("layar TV kosong dan saat memanggil", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/tv");
+  await check(page);
+  await taken();
+  await call();
+  await expect(page.getByRole("region", { name: "Dipanggil" }).getByText("Kursi 1")).toBeVisible();
+  await check(page);
+});
+
+test("panel kapster", async ({ browser }) => {
+  const page = await staffPage(browser, "kasir");
+  const ticket = await taken({ note: "fade", phone: "6281234567890" });
+  await taken({ barber: ids.bayu });
+  const skipped = await taken();
+  must(await admin.from("tickets").update({ status: "skipped" }).eq("id", skipped.id).select());
+  await page.goto("/kapster");
+  await page.getByRole("button", { name: "Tambah pelanggan" }).click();
+  await check(page);
+  await call();
+  must(await admin.from("tickets").update({ called_at: new Date(Date.now() - 9 * 60_000).toISOString() }).eq("id", ticket.id).select());
+  await expect(page.getByText("Sudah dipanggil 9 menit.")).toBeVisible();
+  await check(page);
+  await page.context().close();
+});
+
+test("pengaturan pemilik", async ({ browser }) => {
+  const page = await staffPage(browser, "owner");
+  for (const path of ["layanan", "kapster", "toko", "qr"]) {
+    await page.goto(`/kelola/${path}`);
+    await check(page);
+  }
+  await page.context().close();
+});
