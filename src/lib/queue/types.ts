@@ -52,3 +52,6 @@ export type ActionResult = { ok: true } | { ok: false; message: string };
 
 export type JoinField = "service" | "barber" | "name" | "phone" | "note";
 export type FormState = { fieldErrors?: Partial<Record<JoinField, string>>; formError?: string };
+
+/** Isian yang dikembalikan jika form dikirim sebelum JavaScript siap, karena halamannya dimuat ulang. */
+export type JoinState = FormState & { values?: Record<JoinField, string> };

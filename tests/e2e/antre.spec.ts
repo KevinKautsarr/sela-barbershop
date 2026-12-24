@@ -146,3 +146,43 @@ test("pilihan sebelum JavaScript selesai dimuat tetap terkirim", async ({ page }
     preferred_barber_id: ids.bayu,
   });
 });
+
+test("jawaban hilang saat slot terakhir: tetap bisa sampai ke nomornya", async ({ page }) => {
+  await resetDb({ max_waiting: 1 });
+  await page.goto("/antre");
+  await expect(page.getByText("Langsung")).toBeVisible();
+  await page.getByLabel("Nama panggilan").fill("Budi");
+  let dropped = false;
+  await page.route("**/antre", async (route) => {
+    if (route.request().method() !== "POST" || dropped) return route.continue();
+    dropped = true;
+    await route.fetch({ maxRedirects: 0 });
+    await route.abort("connectionreset");
+  });
+  const button = page.getByRole("button", { name: "Ambil nomor" });
+  await button.click();
+  await expect(page.getByText("Belum berhasil. Coba lagi.")).toBeVisible();
+  // Tunggu kabar "penuh" sampai ke layar ini.
+  await expect(page.getByText("1 menunggu", { exact: true })).toBeAttached();
+  await button.click();
+  await page.waitForURL(/\/t\//);
+  expect(await tickets()).toHaveLength(1);
+});
+
+test("ketukan sebelum JavaScript dimuat tetap memberi nomor, tanpa data di URL", async ({ page }) => {
+  await page.route(/\/_next\/static\/.*\.js/, () => {});
+  await page.goto("/antre", { waitUntil: "commit" });
+  await page.getByRole("radio", { name: /^Bayu/ }).check();
+  await page.getByText("Tambah WhatsApp atau catatan").click();
+  await page.getByLabel("Nomor WhatsApp").fill("123");
+  await page.getByLabel("Nama panggilan").fill("Sari");
+  await page.getByRole("button", { name: "Ambil nomor" }).click({ noWaitAfter: true });
+  await expect(page.getByText("Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.")).toBeVisible();
+  expect(new URL(page.url()).search).toBe("");
+  await expect(page.getByLabel("Nama panggilan")).toHaveValue("Sari");
+  await expect(page.getByRole("radio", { name: /^Bayu/ })).toBeChecked();
+  await page.getByLabel("Nomor WhatsApp").fill("0812 3456 7890");
+  await page.getByRole("button", { name: "Ambil nomor" }).click({ noWaitAfter: true });
+  await page.waitForURL(/\/t\/[0-9a-f-]{36}$/, { waitUntil: "commit" });
+  expect((await tickets())[0]).toMatchObject({ customer_name: "Sari", preferred_barber_id: ids.bayu, phone: "6281234567890" });
+});

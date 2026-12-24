@@ -1,17 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { Button } from "@/components/button";
 import { Choice, ChoiceGroup } from "@/components/choice";
 import { Field } from "@/components/field";
 import { formatIdr, formatWait } from "@/lib/format";
 import { queueErrorMessage } from "@/lib/queue/errors";
-import type { FormState, PublicBarber, QueueSnapshot } from "@/lib/queue/types";
+import type { JoinState, PublicBarber, QueueSnapshot } from "@/lib/queue/types";
 import { takeTicketAction } from "./actions";
 
-export function JoinForm({ data }: { data: QueueSnapshot }) {
-  const [state, setState] = useState<FormState>({});
+export function JoinForm({ data, onSend }: { data: QueueSnapshot; onSend: () => void }) {
+  // `action` membuat form tetap bekerja sebelum JavaScript dimuat; setelah itu submit() yang mengirim,
+  // supaya isian tidak dikosongkan React dan jaringan putus bisa ditangani.
+  const [early, action] = useActionState<JoinState, FormData>(takeTicketAction, {});
+  const [later, setState] = useState<JoinState | null>(null);
+  const state = later ?? early;
+  const typed = early.values;
   const [pending, startTransition] = useTransition();
   const form = useRef<HTMLFormElement>(null);
   const details = useRef<HTMLDetailsElement>(null);
@@ -24,11 +29,8 @@ export function JoinForm({ data }: { data: QueueSnapshot }) {
 
   function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const target = event.currentTarget;
-    const values = new FormData(target);
-    // Radio yang menjadi nonaktif tidak ikut terkirim, dan kapster kosong berarti
-    // "siapa saja". Kirim pilihan aslinya supaya server menolak, bukan menggantinya.
-    values.set("barber", target.querySelector<HTMLInputElement>("[name=barber]:checked")?.value ?? "hilang");
+    const values = new FormData(event.currentTarget);
+    onSend();
     startTransition(async () => {
       try {
         const next = await takeTicketAction({}, values);
@@ -41,14 +43,14 @@ export function JoinForm({ data }: { data: QueueSnapshot }) {
   }
 
   return (
-    <form ref={form} onSubmit={submit} noValidate className="mt-5 grid gap-7">
+    <form ref={form} action={action} onSubmit={submit} noValidate className="mt-5 grid gap-7">
       <ChoiceGroup legend="Layanan" error={errors.service}>
         {data.services.map((s, i) => (
           <Choice
             key={s.id}
             name="service"
             value={s.id}
-            defaultChecked={i === 0}
+            defaultChecked={typed ? typed.service === s.id : i === 0}
             title={s.name}
             detail={`${s.durationMin} menit`}
             aside={<span className="text-base font-semibold">{formatIdr(s.priceIdr)}</span>}
@@ -60,7 +62,7 @@ export function JoinForm({ data }: { data: QueueSnapshot }) {
         <Choice
           name="barber"
           value=""
-          defaultChecked
+          defaultChecked={!typed?.barber}
           title="Siapa saja"
           detail="Paling cepat"
           aside={formatWait(data.anyWait)}
@@ -70,6 +72,7 @@ export function JoinForm({ data }: { data: QueueSnapshot }) {
             key={b.id}
             name="barber"
             value={b.id}
+            defaultChecked={typed?.barber === b.id}
             title={b.name}
             detail={b.specialty}
             aside={barberAside(b)}
@@ -80,9 +83,9 @@ export function JoinForm({ data }: { data: QueueSnapshot }) {
 
       <div className="grid gap-4">
         <Field label="Nama panggilan" hint="Dipakai kapster saat memanggilmu." error={errors.name}>
-          {(props) => <input {...props} name="name" autoComplete="given-name" maxLength={60} enterKeyHint="done" />}
+          {(props) => <input {...props} name="name" defaultValue={typed?.name} autoComplete="given-name" maxLength={60} enterKeyHint="done" />}
         </Field>
-        <details ref={details} className="group">
+        <details ref={details} open={Boolean(typed?.phone || typed?.note)} className="group">
           <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-lapangan underline decoration-2 underline-offset-4 hover:text-lapangan-tua">
             Tambah WhatsApp atau catatan
           </summary>
@@ -92,10 +95,10 @@ export function JoinForm({ data }: { data: QueueSnapshot }) {
               hint="Hanya dipakai staf untuk menghubungimu. Dihapus setelah 30 hari."
               error={errors.phone}
             >
-              {(props) => <input {...props} name="phone" type="tel" autoComplete="tel" placeholder="0812 3456 7890" />}
+              {(props) => <input {...props} name="phone" defaultValue={typed?.phone} type="tel" autoComplete="tel" placeholder="0812 3456 7890" />}
             </Field>
             <Field label="Catatan model rambut" error={errors.note}>
-              {(props) => <textarea {...props} name="note" rows={3} maxLength={200} />}
+              {(props) => <textarea {...props} name="note" defaultValue={typed?.note} rows={3} maxLength={200} />}
             </Field>
           </div>
         </details>

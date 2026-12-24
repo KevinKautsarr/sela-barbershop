@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { buttonClass } from "@/components/button";
 import { Court, CourtPage } from "@/components/court";
 import { FlipNumber } from "@/components/flip-number";
@@ -38,6 +39,9 @@ export function JoinQueue({ initial, activeToken }: { initial: QueueSnapshot; ac
 }
 
 function Body({ data, activeToken }: { data: QueueSnapshot; activeToken: string | null }) {
+  // Begitu dikirim, form tidak boleh hilang: jawabannya mungkin tidak sampai, dan hanya
+  // dengan mengirim ulang pelanggan menemukan nomor yang sudah ia pegang.
+  const [sent, setSent] = useState(false);
   if (activeToken) {
     return (
       <div className="mt-4 grid gap-5 pb-10">
@@ -48,11 +52,11 @@ function Body({ data, activeToken }: { data: QueueSnapshot; activeToken: string 
       </div>
     );
   }
-  if (data.shop.closed === "closed") {
+  if (!sent && data.shop.closed === "closed") {
     return <p className="mt-4 pb-10 text-lg">Antrean sedang tutup. Buka lagi pukul {data.shop.openTime}.</p>;
   }
-  if (data.shop.closed === "full") {
+  if (!sent && data.shop.closed === "full") {
     return <p className="mt-4 pb-10 text-lg">Antrean penuh untuk saat ini. Coba lagi sebentar lagi.</p>;
   }
-  return <JoinForm data={data} />;
+  return <JoinForm data={data} onSend={() => setSent(true)} />;
 }
