@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "setup:env": "tsx scripts/local-env.ts",
     "seed:staff": "tsx scripts/seed-staff.ts",
-    "db:reset": "supabase db reset && npm run seed:staff"
+    "db:reset": "supabase db reset && npm run seed:staff",
+    "demo:day": "tsx scripts/demo-day.ts"
   },
   "dependencies": {
     "@supabase/ssr": "latest",
