@@ -68,3 +68,111 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
+
+/* Papan angka -------------------------------------------------------------- */
+@layer components {
+  .angka-hp,
+  .angka-tv {
+    display: block;
+    line-height: 0;
+  }
+  .angka-hp {
+    font-size: 6rem;
+  }
+  .angka-tv {
+    font-size: clamp(8rem, 22vw, 20rem);
+  }
+
+  .papan {
+    --kartu: var(--color-lapangan-tua);
+    --isi: var(--color-garis);
+    display: inline-flex;
+    gap: 0.05em;
+    font-stretch: 125%;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--isi);
+  }
+  .papan[data-tone="kok"] {
+    --kartu: var(--color-kok);
+    --isi: var(--color-tinta);
+  }
+
+  .kartu {
+    position: relative;
+    display: block;
+    width: 0.84em;
+    height: 1.08em;
+    perspective: 4em;
+  }
+  /* Engsel di tengah kartu. */
+  .kartu::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 1px) 0 auto;
+    height: 2px;
+    background: color-mix(in srgb, var(--kartu) 70%, black);
+    z-index: 2;
+  }
+
+  .paruh {
+    position: absolute;
+    inset-inline: 0;
+    height: 50%;
+    overflow: hidden;
+    background: var(--kartu);
+    backface-visibility: hidden;
+  }
+  .paruh > span {
+    position: absolute;
+    inset-inline: 0;
+    height: 1.08em;
+    line-height: 1.08em;
+    text-align: center;
+  }
+  .paruh-atas {
+    top: 0;
+    border-radius: var(--radius-kartu) var(--radius-kartu) 0 0;
+    transform-origin: bottom;
+  }
+  .paruh-atas > span {
+    top: 0;
+  }
+  .paruh-bawah {
+    bottom: 0;
+    border-radius: 0 0 var(--radius-kartu) var(--radius-kartu);
+    transform-origin: top;
+  }
+  .paruh-bawah > span {
+    bottom: 0;
+  }
+
+  .paruh-atas.paruh-balik {
+    z-index: 1;
+    animation: balik-turun 210ms ease-in both;
+  }
+  .paruh-bawah.paruh-balik {
+    z-index: 1;
+    animation: balik-tutup 210ms var(--ease-balik) 210ms both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .paruh-atas.paruh-balik {
+      display: none;
+    }
+    .paruh-bawah.paruh-balik {
+      animation: none;
+    }
+  }
+}
+
+@keyframes balik-turun {
+  to {
+    transform: rotateX(-90deg);
+  }
+}
+@keyframes balik-tutup {
+  from {
+    transform: rotateX(90deg);
+  }
+}
