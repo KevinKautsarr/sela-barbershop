@@ -37,6 +37,7 @@ export default defineConfig({
           name: "db",
           include: ["tests/db/**/*.test.ts"],
           environment: "node",
+          setupFiles: ["tests/db/setup.ts"],
           // Semua file berbagi satu database lokal.
           fileParallelism: false,
           testTimeout: 15_000,
