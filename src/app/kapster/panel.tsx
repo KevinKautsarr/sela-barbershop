@@ -1,16 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import { Button } from "@/components/button";
 import { LiveBadge } from "@/components/live-badge";
+import { StaffHeader, StaffLink } from "@/components/staff-header";
 import { StatusPill } from "@/components/status-pill";
 import type { StaffRole } from "@/lib/auth";
 import { useLive } from "@/lib/live/use-live";
 import { queueErrorMessage } from "@/lib/queue/errors";
 import type { StaffQueue, StaffTicket } from "@/lib/queue/staff-queue";
 import type { ActionResult, BarberStatus, PublicBarber } from "@/lib/queue/types";
-import { logoutAction } from "../masuk/actions";
 import { callNextAction, setStatusAction, transitionAction } from "./actions";
 import { WalkInForm } from "./walk-in-form";
 
@@ -43,22 +42,9 @@ export function Panel({ initial, ownBarberId, role }: Props) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="di-hijau flex flex-wrap items-center gap-x-5 gap-y-1 bg-lapangan px-5 py-2 text-garis">
-        <span className="angka text-xl">Sela</span>
-        <LiveBadge state={state} serverTime={data.serverTime} />
-        <nav className="ml-auto flex items-center gap-5 font-semibold">
-          {role === "owner" && (
-            <Link href="/kelola" className="inline-flex min-h-12 items-center underline-offset-4 hover:underline">
-              Kelola
-            </Link>
-          )}
-          <form action={logoutAction}>
-            <button type="submit" className="min-h-12 underline-offset-4 hover:underline">
-              Keluar
-            </button>
-          </form>
-        </nav>
-      </header>
+      <StaffHeader badge={<LiveBadge state={state} serverTime={data.serverTime} />}>
+        {role === "owner" && <StaffLink href="/kelola">Kelola</StaffLink>}
+      </StaffHeader>
 
       <main className="mx-auto grid w-full max-w-6xl flex-1 content-start gap-7 px-5 pt-5 md:grid-cols-2 md:gap-10 md:pt-8">
         <h1 className="sr-only">Panel kapster</h1>
