@@ -18,24 +18,23 @@ export function ChoiceGroup({ legend, error, children }: { legend: string; error
 type ChoiceProps = {
   name: string;
   value: string;
-  checked: boolean;
-  onSelect: (value: string) => void;
+  /** Tidak dikendalikan React, supaya pilihan sebelum JavaScript dimuat tidak hilang. */
+  defaultChecked?: boolean;
   title: string;
   detail?: string | null;
   aside: ReactNode;
   disabled?: boolean;
 };
 
-export function Choice({ name, value, checked, onSelect, title, detail, aside, disabled }: ChoiceProps) {
+export function Choice({ name, value, defaultChecked = false, title, detail, aside, disabled }: ChoiceProps) {
   return (
     <label className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors duration-180 not-has-checked:hover:bg-matras/60 has-checked:bg-matras has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-biru has-disabled:cursor-not-allowed has-disabled:text-redup">
       <input
         type="radio"
         name={name}
         value={value}
-        checked={checked}
+        defaultChecked={defaultChecked}
         disabled={disabled}
-        onChange={() => onSelect(value)}
         className="size-5 shrink-0 accent-lapangan outline-none"
       />
       <span className="min-w-0 flex-1">

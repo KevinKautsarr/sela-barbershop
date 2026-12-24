@@ -122,3 +122,27 @@ test("muat di layar 320px", async ({ page }) => {
   await page.goto("/antre");
   expect(await noHorizontalScroll(page)).toBe(true);
 });
+
+test("pilihan sebelum JavaScript selesai dimuat tetap terkirim", async ({ page }) => {
+  let release = () => {};
+  const loaded = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await loaded;
+    await route.continue();
+  });
+  await page.goto("/antre", { waitUntil: "commit" });
+  await page.getByRole("radio", { name: /^Cukur jenggot/ }).check();
+  await page.getByRole("radio", { name: /^Bayu/ }).check();
+  await page.getByLabel("Nama panggilan").fill("Sari");
+  release();
+  await expect(page.getByText("Langsung")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /^Cukur jenggot/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: /^Bayu/ })).toBeChecked();
+  await page.getByRole("button", { name: "Ambil nomor" }).click();
+  await page.waitForURL(/\/t\//);
+  expect(must(await admin.from("tickets").select("customer_name, service_id, preferred_barber_id").single())).toEqual({
+    customer_name: "Sari",
+    service_id: ids.cukurJenggot,
+    preferred_barber_id: ids.bayu,
+  });
+});

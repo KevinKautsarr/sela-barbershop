@@ -11,8 +11,6 @@ import type { FormState, PublicBarber, QueueSnapshot } from "@/lib/queue/types";
 import { takeTicketAction } from "./actions";
 
 export function JoinForm({ data }: { data: QueueSnapshot }) {
-  const [service, setService] = useState(data.services[0]?.id ?? "");
-  const [barber, setBarber] = useState("");
   const [state, setState] = useState<FormState>({});
   const [pending, startTransition] = useTransition();
   const form = useRef<HTMLFormElement>(null);
@@ -26,11 +24,11 @@ export function JoinForm({ data }: { data: QueueSnapshot }) {
 
   function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    // Radio yang menjadi nonaktif tidak ikut terkirim; tanpa ini pilihan kapster
-    // diam-diam berubah menjadi "siapa saja".
-    values.set("service", service);
-    values.set("barber", barber);
+    const target = event.currentTarget;
+    const values = new FormData(target);
+    // Radio yang menjadi nonaktif tidak ikut terkirim, dan kapster kosong berarti
+    // "siapa saja". Kirim pilihan aslinya supaya server menolak, bukan menggantinya.
+    values.set("barber", target.querySelector<HTMLInputElement>("[name=barber]:checked")?.value ?? "hilang");
     startTransition(async () => {
       try {
         const next = await takeTicketAction({}, values);
@@ -45,13 +43,12 @@ export function JoinForm({ data }: { data: QueueSnapshot }) {
   return (
     <form ref={form} onSubmit={submit} noValidate className="mt-5 grid gap-7">
       <ChoiceGroup legend="Layanan" error={errors.service}>
-        {data.services.map((s) => (
+        {data.services.map((s, i) => (
           <Choice
             key={s.id}
             name="service"
             value={s.id}
-            checked={service === s.id}
-            onSelect={setService}
+            defaultChecked={i === 0}
             title={s.name}
             detail={`${s.durationMin} menit`}
             aside={<span className="text-base font-semibold">{formatIdr(s.priceIdr)}</span>}
@@ -63,8 +60,7 @@ export function JoinForm({ data }: { data: QueueSnapshot }) {
         <Choice
           name="barber"
           value=""
-          checked={barber === ""}
-          onSelect={setBarber}
+          defaultChecked
           title="Siapa saja"
           detail="Paling cepat"
           aside={formatWait(data.anyWait)}
@@ -74,8 +70,6 @@ export function JoinForm({ data }: { data: QueueSnapshot }) {
             key={b.id}
             name="barber"
             value={b.id}
-            checked={barber === b.id}
-            onSelect={setBarber}
             title={b.name}
             detail={b.specialty}
             aside={barberAside(b)}
