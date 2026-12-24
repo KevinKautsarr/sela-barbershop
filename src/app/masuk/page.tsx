@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { Court, CourtPage } from "@/components/court";
+import { getStaff } from "@/lib/auth";
+import { LoginForm } from "./login-form";
+
+export const metadata: Metadata = { title: "Masuk staf", robots: { index: false } };
+
+export default async function Page() {
+  if (await getStaff()) redirect("/kapster");
+  return (
+    <CourtPage
+      court={
+        <Court>
+          <p className="angka text-3xl leading-tight">Ruang staf</p>
+          <p className="mt-3 max-w-[40ch] text-lg">Untuk kapster, kasir, dan pemilik.</p>
+        </Court>
+      }
+    >
+      <main className="py-7">
+        <h1 className="text-2xl font-semibold">Masuk</h1>
+        <LoginForm />
+      </main>
+    </CourtPage>
+  );
+}
