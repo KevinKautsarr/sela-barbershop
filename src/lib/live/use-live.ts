@@ -1,0 +1,91 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { connectionState, type LiveState } from "./connection";
+import { subscribeToQueue } from "./signal";
+
+const DEBOUNCE = 300;
+const POLL_JOINED = 60_000;
+const POLL_DISCONNECTED = 10_000;
+const CLOCK = 5_000;
+const TIMEOUT = 10_000;
+
+/**
+ * Snapshot yang selalu disegarkan: sinyal realtime memicu pengambilan ulang,
+ * polling menjadi cadangan. `active = false` menghentikan semuanya.
+ */
+export function useLive<T extends { serverTime: string }>(
+  url: string,
+  initial: T,
+  active = true,
+): { data: T; state: LiveState; lastOkAt: number; refresh: () => void } {
+  const [data, setData] = useState(initial);
+  const [joined, setJoined] = useState(false);
+  const [lastOkAt, setLastOkAt] = useState(() => Date.now());
+  const [now, setNow] = useState(lastOkAt);
+  const mounted = useRef(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT) });
+      if (!response.ok || !mounted.current) return;
+      const next = (await response.json()) as T;
+      if (!mounted.current) return;
+      // Jawaban bisa datang tidak berurutan; yang lebih tua dibuang.
+      setData((current) => (Date.parse(next.serverTime) >= Date.parse(current.serverTime) ? next : current));
+      setLastOkAt(Date.now());
+      setNow(Date.now());
+    } catch {
+      // Umur data yang menentukan kapan status menjadi offline.
+    }
+  }, [url]);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!active) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      timer ??= setTimeout(() => {
+        timer = undefined;
+        void refresh();
+      }, DEBOUNCE);
+    };
+    const wake = () => {
+      if (document.visibilityState !== "visible") return;
+      setNow(Date.now());
+      void refresh();
+    };
+
+    const unsubscribe = subscribeToQueue({
+      onSignal: schedule,
+      onJoined: (value) => {
+        setJoined(value);
+        if (value) schedule();
+      },
+    });
+    const clock = setInterval(() => setNow(Date.now()), CLOCK);
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("online", wake);
+    return () => {
+      unsubscribe();
+      clearTimeout(timer);
+      clearInterval(clock);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("online", wake);
+    };
+  }, [active, refresh]);
+
+  useEffect(() => {
+    if (!active) return;
+    const poll = setInterval(() => void refresh(), joined ? POLL_JOINED : POLL_DISCONNECTED);
+    return () => clearInterval(poll);
+  }, [active, joined, refresh]);
+
+  return { data, state: connectionState({ joined, lastOkAt, now }), lastOkAt, refresh };
+}
