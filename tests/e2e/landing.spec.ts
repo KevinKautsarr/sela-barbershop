@@ -1,0 +1,65 @@
+import { expect, test } from "@playwright/test";
+import { admin, ids, must, noHorizontalScroll, resetDb, taken } from "./helpers";
+
+test.beforeEach(() => resetDb());
+
+for (const [width, height] of [
+  [390, 844],
+  [1440, 900],
+]) {
+  test(`judul, angka, dan tombol terlihat tanpa menggulir di ${width}x${height}`, async ({ page }) => {
+    await taken();
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "Potong rambut, tanpa nunggu di tempat." })).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".papan").first()).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText("1 orang menunggu", { exact: true })).toBeAttached();
+    await expect(page.getByRole("link", { name: "Ambil nomor" }).first()).toBeInViewport({ ratio: 1 });
+    expect(await noHorizontalScroll(page)).toBe(true);
+  });
+}
+
+test("tombol menuju halaman ambil nomor", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Ambil nomor" }).first().click();
+  await expect(page).toHaveURL(/\/antre$/);
+});
+
+test("saat tutup, tombol diganti jam buka", async ({ page }) => {
+  await resetDb({ is_open: false, open_time: "10:00" });
+  await page.goto("/");
+  await expect(page.getByText("Antrean sedang tutup. Buka lagi pukul 10.00.").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ambil nomor" })).toHaveCount(0);
+});
+
+test("harga berasal dari database", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Rp45.000")).toBeVisible();
+  must(await admin.from("services").update({ price_idr: 52000 }).eq("id", ids.potong).select());
+  await page.reload();
+  await expect(page.getByText("Rp52.000")).toBeVisible();
+});
+
+test("status kapster ikut berubah tanpa muat ulang", async ({ page }) => {
+  await page.goto("/");
+  const dimas = page.getByRole("region", { name: "Kapster" }).getByRole("listitem").filter({ hasText: "Dimas" });
+  await expect(dimas).toContainText("Siap");
+  await expect(page.getByText("Langsung")).toBeVisible();
+  must(await admin.from("barbers").update({ status: "break" }).eq("id", ids.dimas).select());
+  await expect(dimas).toContainText("Istirahat");
+});
+
+test("jujur sebagai karya portofolio dan judul berurutan", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("contentinfo")).toContainText("barbershop fiktif untuk portofolio");
+  const levels = await page.locator("h1, h2, h3").evaluateAll((all) => all.map((h) => Number(h.tagName[1])));
+  expect(levels[0]).toBe(1);
+  expect(levels.filter((l) => l === 1)).toHaveLength(1);
+  for (let i = 1; i < levels.length; i++) expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+});
+
+test("muat di 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  expect(await noHorizontalScroll(page)).toBe(true);
+});
