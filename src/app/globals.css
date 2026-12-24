@@ -88,6 +88,12 @@
     font-size: clamp(8rem, min(18vw, 34vh), 20rem);
   }
 
+  /* Ukuran isi poster mengikuti lebarnya, jadi pratinjau sama dengan hasil cetak. */
+  .poster {
+    container-type: size;
+    print-color-adjust: exact;
+  }
+
   .papan {
     --kartu: var(--color-lapangan-tua);
     --isi: var(--color-garis);

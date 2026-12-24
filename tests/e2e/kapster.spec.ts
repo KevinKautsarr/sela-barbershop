@@ -1,15 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { admin, ids, must, noHorizontalScroll, reload, resetDb, taken, type StaffLogin } from "./helpers";
+import { admin, ids, login, must, noHorizontalScroll, reload, resetDb, taken } from "./helpers";
 
 test.beforeEach(() => resetDb());
 
-async function login(page: Page, who: StaffLogin) {
-  await page.goto("/masuk");
-  await page.getByLabel("Email").fill(`${who}@sela.test`);
-  await page.getByLabel("Kata sandi").fill(process.env.SEED_STAFF_PASSWORD!);
-  await page.getByRole("button", { name: "Masuk" }).click();
-  await page.waitForURL("**/kapster");
-}
 const current = (page: Page) => page.getByRole("region", { name: "Pelanggan sekarang" });
 const waiting = (page: Page) => page.getByRole("region", { name: "Menunggu" });
 

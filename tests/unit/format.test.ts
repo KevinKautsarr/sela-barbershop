@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatClock, formatIdr, formatWait } from "@/lib/format";
+import { formatClock, formatIdr, formatWait, parseIdr } from "@/lib/format";
 
 test("rupiah memakai titik ribuan tanpa spasi dan desimal", () => {
   expect(formatIdr(45000)).toBe("Rp45.000");
@@ -18,4 +18,18 @@ test.each([
   [{ low: 20, high: 40 }, "20–40 menit"],
 ])("rentang tunggu %j", (range, text) => {
   expect(formatWait(range)).toBe(text);
+});
+
+test.each([
+  ["45000", 45000],
+  ["45.000", 45000],
+  ["Rp 1.250.000", 1250000],
+  ["0", 0],
+  ["-1", null],
+  ["45.00", null],
+  ["45,5", null],
+  ["", null],
+  ["99999999999999999999", null],
+])("parseIdr %s", (text, expected) => {
+  expect(parseIdr(text)).toBe(expected);
 });
