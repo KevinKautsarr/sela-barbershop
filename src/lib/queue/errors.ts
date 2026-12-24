@@ -1,0 +1,26 @@
+const messages = {
+  SHOP_CLOSED: "Antrean sedang tutup.",
+  QUEUE_FULL: "Antrean penuh untuk saat ini. Coba lagi sebentar lagi.",
+  SERVICE_UNAVAILABLE: "Layanan ini sedang tidak tersedia.",
+  BARBER_UNAVAILABLE: "Kapster ini sedang tidak menerima pelanggan. Pilih yang lain.",
+  ALREADY_QUEUED: "Kamu sudah punya nomor aktif.",
+  INVALID_NAME: "Isi nama panggilan, maksimal 40 karakter.",
+  NOT_STAFF: "Akun ini tidak punya akses.",
+  BARBER_BUSY: "Selesaikan pelanggan sekarang dulu.",
+  INVALID_TRANSITION: "Status nomor ini sudah berubah. Lihat data terbaru.",
+  NOT_FOUND: "Nomor tidak ditemukan.",
+  UNKNOWN: "Belum berhasil. Coba lagi.",
+} as const;
+
+export type QueueErrorCode = Exclude<keyof typeof messages, "UNKNOWN">;
+
+/** Fungsi SQL melempar kode ini sebagai pesan; selain itu dianggap UNKNOWN. */
+export function toQueueError(error: unknown): QueueErrorCode | "UNKNOWN" {
+  if (typeof error !== "object" || error === null || !("message" in error)) return "UNKNOWN";
+  const { message } = error;
+  return typeof message === "string" && Object.hasOwn(messages, message) ? (message as QueueErrorCode) : "UNKNOWN";
+}
+
+export function queueErrorMessage(code: QueueErrorCode | "UNKNOWN"): string {
+  return messages[code];
+}
