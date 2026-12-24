@@ -7,5 +7,7 @@ import { serverEnv } from "@/lib/env.server";
 export function createAdminClient() {
   return createClient(env.NEXT_PUBLIC_SUPABASE_URL, serverEnv.SUPABASE_SECRET_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
+    // Lebih baik gagal dengan pesan daripada membuat pelanggan menatap layar kosong.
+    global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(8_000) }) },
   });
 }
