@@ -23,6 +23,7 @@ export function useLive<T extends { serverTime: string }>(
 ): { data: T; state: LiveState; lastOkAt: number; refresh: () => void } {
   const [data, setData] = useState(initial);
   const [joined, setJoined] = useState(false);
+  const [offline, setOffline] = useState(false);
   const [lastOkAt, setLastOkAt] = useState(() => Date.now());
   const [now, setNow] = useState(lastOkAt);
   const mounted = useRef(false);
@@ -64,6 +65,11 @@ export function useLive<T extends { serverTime: string }>(
       setNow(Date.now());
       void refresh();
     };
+    const goOnline = () => {
+      setOffline(false);
+      wake();
+    };
+    const goOffline = () => setOffline(true);
 
     const unsubscribe = subscribeToQueue({
       onSignal: schedule,
@@ -77,14 +83,16 @@ export function useLive<T extends { serverTime: string }>(
     });
     const clock = setInterval(() => setNow(Date.now()), CLOCK);
     document.addEventListener("visibilitychange", wake);
-    window.addEventListener("online", wake);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
     return () => {
       unsubscribe();
       clearTimeout(timer);
       clearTimeout(settle);
       clearInterval(clock);
       document.removeEventListener("visibilitychange", wake);
-      window.removeEventListener("online", wake);
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
     };
   }, [active, refresh]);
 
@@ -94,5 +102,5 @@ export function useLive<T extends { serverTime: string }>(
     return () => clearInterval(poll);
   }, [active, joined, refresh]);
 
-  return { data, state: connectionState({ joined, lastOkAt, now }), lastOkAt, refresh };
+  return { data, state: offline ? "offline" : connectionState({ joined, lastOkAt, now }), lastOkAt, refresh };
 }

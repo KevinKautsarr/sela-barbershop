@@ -142,6 +142,18 @@ test("gagal mengambil: data lama bertahan dan status menjadi offline", async () 
   expect(result.current.state).toBe("offline");
 });
 
+test("HP kehilangan jaringan: langsung offline, lalu mengambil data begitu kembali", async () => {
+  const { result } = start();
+  await tick(6000);
+  fetchMock.mockClear();
+  act(() => void window.dispatchEvent(new Event("offline")));
+  expect(result.current.state).toBe("offline");
+  act(() => void window.dispatchEvent(new Event("online")));
+  await tick(0);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(result.current.state).toBe("live");
+});
+
 test("semua dibersihkan saat halaman ditinggalkan", async () => {
   const { unmount } = start();
   await tick(1000);

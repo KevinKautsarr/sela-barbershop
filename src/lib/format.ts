@@ -17,3 +17,9 @@ export function formatClock(iso: string): string {
   const get = (type: "hour" | "minute") => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("hour")}.${get("minute")}`;
 }
+/** Rentang tunggu tanpa kata pembuka, misalnya "20–40 menit". */
+export function formatWait(range: { low: number; high: number } | null): string {
+  if (!range) return "Estimasi belum tersedia";
+  if (range.low === 0) return `Kurang dari ${range.high} menit`;
+  return `${range.low}–${range.high} menit`;
+}
