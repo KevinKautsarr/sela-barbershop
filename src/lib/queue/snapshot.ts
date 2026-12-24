@@ -157,8 +157,8 @@ export async function getQueueSnapshot(): Promise<QueueSnapshot> {
       };
     }),
     waitingCount: sim.waiting.length,
-    // Map mempertahankan urutan pemanggilan.
-    nextNumbers: [...order.keys()].slice(0, NEXT_NUMBERS).map((id) => numberOf.get(id)!),
+    // Map mempertahankan urutan pemanggilan. Kosong jika semua kapster istirahat; pakai urutan antre.
+    nextNumbers: (order.size > 0 ? [...order.keys()] : sim.waiting.map((t) => t.id)).slice(0, NEXT_NUMBERS).map((id) => numberOf.get(id)!),
     anyWait: waitForNew(sim.barbers, sim.waiting, null),
     serverTime: now.toISOString(),
   };

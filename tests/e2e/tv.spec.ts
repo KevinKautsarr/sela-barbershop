@@ -64,3 +64,12 @@ for (const [width, height] of [
     }
   });
 }
+
+test("saat semua kapster istirahat, yang menunggu tetap tampil", async ({ page }) => {
+  await taken();
+  await taken();
+  must(await admin.from("barbers").update({ status: "break" }).gte("chair_no", 1).select());
+  await page.goto("/tv");
+  await expect(page.getByText("Belum ada antrean")).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Berikutnya" }).getByRole("listitem")).toHaveText(["1", "2"]);
+});
