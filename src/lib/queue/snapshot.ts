@@ -43,6 +43,8 @@ function must<T>({ data, error }: { data: T | null; error: { message: string } |
 }
 
 async function loadState(): Promise<State> {
+  // Dicatat sebelum membaca: jawaban yang lambat tidak boleh tampak lebih baru dari isinya.
+  const now = new Date();
   const db = createAdminClient();
   const [shop, barbers, active, today] = await Promise.all([
     db
@@ -71,7 +73,7 @@ async function loadState(): Promise<State> {
     // Sisa kemarin baru ditutup oleh operasi pertama hari ini; jangan ikut dihitung.
     active: must(active).filter((t) => t.service_date === date),
     today: date,
-    now: new Date(),
+    now,
   };
 }
 

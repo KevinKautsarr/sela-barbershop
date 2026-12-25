@@ -136,3 +136,9 @@ test("perubahan nomor mengirim sinyal tanpa data", async () => {
     await anon.removeChannel(channel);
   }
 });
+
+test("waktu data dicatat sebelum membaca, supaya jawaban lambat tidak dianggap terbaru", async () => {
+  const pending = getQueueSnapshot();
+  const asked = Date.now();
+  expect(Date.parse((await pending).serverTime)).toBeLessThanOrEqual(asked);
+});
