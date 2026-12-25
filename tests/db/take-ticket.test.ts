@@ -135,3 +135,16 @@ describe("aksi pelanggan lewat token", () => {
     expect(after.queued_at).toBe(ticket.queued_at);
   });
 });
+
+test.each([
+  ["spasi tanpa lebar", "\u200b\u200b"],
+  ["penggabung saja", "\u200d\ufe0f"],
+  ["pengisi Hangul", "\u3164"],
+  ["braille kosong", "\u2800"],
+])("nama yang tidak terlihat ditolak: %s", async (_label, name) => {
+  expect((await take({ name })).error).toBe("INVALID_NAME");
+});
+
+test.each(["👨‍👩‍👧", "Ñandú", "李", "محمد", "7"])("nama yang terlihat diterima: %s", async (name) => {
+  expect((await taken({ name })).customer_name).toBe(name);
+});

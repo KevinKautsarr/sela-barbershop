@@ -53,6 +53,7 @@ export async function takeTicketAction(_previous: JoinState, form: FormData): Pr
     if (code === "ALREADY_QUEUED" && deviceId) token = await getActiveTicketToken(deviceId);
     if (!token) {
       const message = queueErrorMessage(code);
+      if (code === "INVALID_NAME") return { fieldErrors: { name: message }, values };
       if (code === "BARBER_UNAVAILABLE") return { fieldErrors: { barber: message }, values };
       if (code === "SERVICE_UNAVAILABLE") return { fieldErrors: { service: message }, values };
       return { formError: message, values };
