@@ -170,3 +170,22 @@ test("pulih sendiri walau data awal gagal dimuat", async () => {
   await tick(300);
   expect(result.current.data?.n).toBe(1);
 });
+
+test("gagal saat HP baru dibuka: dicoba lagi dalam 3 detik, lalu menyerah ke polling", async () => {
+  const { result } = start();
+  await tick(6_000);
+  fetchMock.mockClear();
+  fetchMock.mockImplementationOnce(() => Promise.reject(new TypeError("belum ada wifi")));
+  fetchMock.mockImplementationOnce(() => respond(at(7, 7)));
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  await tick(0);
+  await tick(3_000);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(result.current.data.n).toBe(7);
+
+  fetchMock.mockClear();
+  fetchMock.mockImplementation(() => Promise.reject(new TypeError("mati")));
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  for (let i = 0; i < 10; i++) await tick(3_000);
+  expect(fetchMock).toHaveBeenCalledTimes(4);
+});
