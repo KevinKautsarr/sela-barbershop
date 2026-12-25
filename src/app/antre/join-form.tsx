@@ -7,10 +7,15 @@ import { Choice, ChoiceGroup } from "@/components/choice";
 import { Field } from "@/components/field";
 import { formatIdr, formatWait } from "@/lib/format";
 import { queueErrorMessage } from "@/lib/queue/errors";
-import type { JoinState, PublicBarber, QueueSnapshot } from "@/lib/queue/types";
+import type { JoinState, PublicBarber, QueueSnapshot, WaitRange } from "@/lib/queue/types";
 import { takeTicketAction } from "./actions";
 
-export function JoinForm({ data, onSend }: { data: QueueSnapshot; onSend: () => void }) {
+/** Pilihan dari tautan di landing; belum tentu dikenal. */
+export type Wanted = { service?: string | string[]; barber?: string | string[] };
+
+type Props = { data: QueueSnapshot; wanted: Wanted; onSend: () => void };
+
+export function JoinForm({ data, wanted, onSend }: Props) {
   // `action` membuat form tetap bekerja sebelum JavaScript dimuat; setelah itu submit() yang mengirim,
   // supaya isian tidak dikosongkan React dan jaringan putus bisa ditangani.
   const [early, action] = useActionState<JoinState, FormData>(takeTicketAction, {});
@@ -21,6 +26,23 @@ export function JoinForm({ data, onSend }: { data: QueueSnapshot; onSend: () => 
   const form = useRef<HTMLFormElement>(null);
   const details = useRef<HTMLDetailsElement>(null);
   const errors = state.fieldErrors ?? {};
+  // Dihitung sekali: pembaruan antrean tidak boleh mengubah pilihan yang sudah tampil.
+  const [initial] = useState(() => ({
+    service: (typed ? typed.service : data.services.find((s) => s.id === wanted.service)?.id) ?? data.services[0]?.id,
+    barber:
+      (typed ? typed.barber : data.barbers.find((b) => b.id === wanted.barber && b.status === "available")?.id) ?? "",
+  }));
+  const [picked, setPicked] = useState(initial);
+
+  function readPicked() {
+    if (!form.current) return;
+    const values = new FormData(form.current);
+    // Kapster yang baru istirahat terkunci di form, jadi tidak ikut di FormData.
+    const barber = form.current.querySelector<HTMLInputElement>("[name=barber]:checked")?.value ?? "";
+    setPicked({ service: String(values.get("service") ?? ""), barber });
+  }
+  // Pilihan yang dibuat sebelum JavaScript dimuat.
+  useEffect(readPicked, []);
 
   useEffect(() => {
     if (state.fieldErrors?.phone || state.fieldErrors?.note) details.current?.setAttribute("open", "");
@@ -43,14 +65,14 @@ export function JoinForm({ data, onSend }: { data: QueueSnapshot; onSend: () => 
   }
 
   return (
-    <form ref={form} action={action} onSubmit={submit} noValidate className="mt-5 grid gap-7">
+    <form ref={form} action={action} onSubmit={submit} onChange={readPicked} noValidate className="mt-5 grid gap-7">
       <ChoiceGroup legend="Layanan" error={errors.service}>
-        {data.services.map((s, i) => (
+        {data.services.map((s) => (
           <Choice
             key={s.id}
             name="service"
             value={s.id}
-            defaultChecked={typed ? typed.service === s.id : i === 0}
+            defaultChecked={initial.service === s.id}
             title={s.name}
             detail={`${s.durationMin} menit`}
             aside={<span className="text-base font-semibold">{formatIdr(s.priceIdr)}</span>}
@@ -62,7 +84,7 @@ export function JoinForm({ data, onSend }: { data: QueueSnapshot; onSend: () => 
         <Choice
           name="barber"
           value=""
-          defaultChecked={!typed?.barber}
+          defaultChecked={!initial.barber}
           title="Siapa saja"
           detail="Paling cepat"
           aside={formatWait(data.anyWait)}
@@ -72,7 +94,7 @@ export function JoinForm({ data, onSend }: { data: QueueSnapshot; onSend: () => 
             key={b.id}
             name="barber"
             value={b.id}
-            defaultChecked={typed?.barber === b.id}
+            defaultChecked={initial.barber === b.id}
             title={b.name}
             detail={b.specialty}
             aside={barberAside(b)}
@@ -110,12 +132,35 @@ export function JoinForm({ data, onSend }: { data: QueueSnapshot; onSend: () => 
             {state.formError}
           </p>
         )}
+        <Summary data={data} {...picked} />
         <Button type="submit" size="lg" pending={pending} className="w-full">
           Ambil nomor
         </Button>
       </div>
     </form>
   );
+}
+
+/** Yang akan didapat, tetap terlihat di atas tombol saat daftar pilihan sudah tergulir. */
+function Summary({ data, service, barber }: { data: QueueSnapshot; service?: string; barber: string }) {
+  const chosen = data.services.find((s) => s.id === service);
+  const by = data.barbers.find((b) => b.id === barber);
+  if (!chosen) return null;
+  return (
+    <div data-testid="ringkasan" className="mb-3 flex items-baseline justify-between gap-4">
+      <p className="min-w-0">
+        <span className="block font-semibold wrap-anywhere">
+          {chosen.name}, {by?.name ?? "siapa saja"}
+        </span>
+        <span className="block text-sm text-redup tabular-nums">{by && by.status !== "available" ? barberAside(by) : servedIn(by ? by.wait : data.anyWait)}</span>
+      </p>
+      <p className="shrink-0 text-xl font-semibold tabular-nums">{formatIdr(chosen.priceIdr)}</p>
+    </div>
+  );
+}
+
+function servedIn(wait: WaitRange | null) {
+  return wait ? `Dilayani dalam ${formatWait(wait).toLowerCase()}` : formatWait(null);
 }
 
 function barberAside(barber: PublicBarber) {

@@ -9,9 +9,11 @@ import { LiveBadge } from "@/components/live-badge";
 import { formatWait } from "@/lib/format";
 import { useLive } from "@/lib/live/use-live";
 import type { QueueSnapshot } from "@/lib/queue/types";
-import { JoinForm } from "./join-form";
+import { JoinForm, type Wanted } from "./join-form";
 
-export function JoinQueue({ initial, activeToken }: { initial: QueueSnapshot; activeToken: string | null }) {
+type Props = { initial: QueueSnapshot; activeToken: string | null; wanted: Wanted };
+
+export function JoinQueue({ initial, activeToken, wanted }: Props) {
   const { data, state } = useLive("/api/queue", initial);
 
   return (
@@ -32,13 +34,13 @@ export function JoinQueue({ initial, activeToken }: { initial: QueueSnapshot; ac
     >
       <main className="pt-7">
         <h1 className="text-2xl font-semibold">Ambil nomor</h1>
-        <Body data={data} activeToken={activeToken} />
+        <Body data={data} activeToken={activeToken} wanted={wanted} />
       </main>
     </CourtPage>
   );
 }
 
-function Body({ data, activeToken }: { data: QueueSnapshot; activeToken: string | null }) {
+function Body({ data, activeToken, wanted }: { data: QueueSnapshot; activeToken: string | null; wanted: Wanted }) {
   // Begitu dikirim, form tidak boleh hilang: jawabannya mungkin tidak sampai, dan hanya
   // dengan mengirim ulang pelanggan menemukan nomor yang sudah ia pegang.
   const [sent, setSent] = useState(false);
@@ -58,5 +60,5 @@ function Body({ data, activeToken }: { data: QueueSnapshot; activeToken: string 
   if (!sent && data.shop.closed === "full") {
     return <p className="mt-4 pb-10 text-lg">Antrean penuh untuk saat ini. Coba lagi sebentar lagi.</p>;
   }
-  return <JoinForm data={data} onSend={() => setSent(true)} />;
+  return <JoinForm data={data} wanted={wanted} onSend={() => setSent(true)} />;
 }

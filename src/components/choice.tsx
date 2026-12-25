@@ -33,18 +33,18 @@ type ChoiceProps = {
 
 export function Choice({ name, value, defaultChecked = false, title, detail, aside, disabled }: ChoiceProps) {
   return (
-    <label className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors duration-180 not-has-checked:hover:bg-matras/60 has-checked:bg-matras has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-biru has-disabled:cursor-not-allowed has-disabled:text-redup">
+    <label className="group/pilih flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors duration-180 not-has-checked:hover:bg-matras/60 has-checked:bg-lapangan has-checked:text-garis has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-biru has-checked:has-focus-visible:outline-kok has-disabled:cursor-not-allowed has-disabled:text-redup">
       <input
         type="radio"
         name={name}
         value={value}
         defaultChecked={defaultChecked}
         disabled={disabled}
-        className="size-5 shrink-0 accent-lapangan outline-none"
+        className="size-5 shrink-0 appearance-none rounded-full border-2 border-tepi bg-garis outline-none checked:border-[6px] checked:border-garis checked:bg-lapangan disabled:border-tepi/50"
       />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{title}</span>
-        {detail && <span className="block text-sm text-redup">{detail}</span>}
+        {detail && <span className="block text-sm text-redup group-has-checked/pilih:text-garis">{detail}</span>}
       </span>
       <span className="shrink-0 text-right text-sm tabular-nums">{aside}</span>
     </label>

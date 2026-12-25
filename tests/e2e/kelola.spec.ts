@@ -36,7 +36,7 @@ test.describe("sebagai pemilik", () => {
     await potong.getByRole("button", { name: "Simpan" }).click();
     await expect(potong.getByText("Tersimpan")).toBeVisible();
     await page.goto("/antre");
-    await expect(page.getByText("Rp50.000")).toBeVisible();
+    await expect(page.getByRole("radio", { name: /^Potong 30/ })).toHaveAccessibleName(/Rp50\.000/);
     await page.goto(`/t/${old.token}`);
     await expect(page.getByText("Rp45.000")).toBeVisible();
   });

@@ -5,11 +5,11 @@ import { JoinQueue } from "./join-queue";
 
 export const metadata: Metadata = { title: "Ambil nomor" };
 
-export default async function Page() {
-  const deviceId = await getDeviceId();
+export default async function Page({ searchParams }: PageProps<"/antre">) {
+  const [deviceId, { layanan, kapster }] = await Promise.all([getDeviceId(), searchParams]);
   const [snapshot, activeToken] = await Promise.all([
     getQueueSnapshot(),
     deviceId ? getActiveTicketToken(deviceId) : null,
   ]);
-  return <JoinQueue initial={snapshot} activeToken={activeToken} />;
+  return <JoinQueue initial={snapshot} activeToken={activeToken} wanted={{ service: layanan, barber: kapster }} />;
 }

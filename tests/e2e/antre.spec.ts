@@ -207,3 +207,21 @@ test("nama tak terlihat ditunjuk di isiannya", async ({ page }) => {
   await expect(page.getByText("Isi nama panggilan, maksimal 40 karakter.")).toBeVisible();
   await expect(page.getByLabel("Nama panggilan")).toBeFocused();
 });
+
+test("ringkasan di atas tombol mengikuti pilihan", async ({ page }) => {
+  await page.goto("/antre");
+  const summary = page.getByTestId("ringkasan");
+  await expect(summary).toContainText("Potong, siapa saja");
+  await expect(summary).toContainText("Rp45.000");
+  await page.getByRole("radio", { name: /^Potong \+ cuci/ }).check();
+  await page.getByRole("radio", { name: /^Bayu/ }).check();
+  await expect(summary).toContainText("Potong + cuci, Bayu");
+  await expect(summary).toContainText("Rp55.000");
+});
+
+test("tautan dengan pilihan yang tidak dikenal atau tidak siap memakai bawaan", async ({ page }) => {
+  must(await admin.from("barbers").update({ status: "break" }).eq("id", ids.bayu).select());
+  await page.goto(`/antre?layanan=ngawur&kapster=${ids.bayu}`);
+  await expect(page.getByRole("radio", { name: /^Potong 30/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: /^Siapa saja/ })).toBeChecked();
+});
