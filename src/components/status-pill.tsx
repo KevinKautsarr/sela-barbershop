@@ -11,11 +11,12 @@ const styles: Record<TicketStatus, { label: string; icon: ReactNode; className: 
   cancelled: { label: "Batal", icon: <CrossIcon />, className: "border-transparent text-redup line-through" },
 };
 
-export function StatusPill({ status }: { status: TicketStatus }) {
+/** `tv` mengikuti ukuran huruf induknya. */
+export function StatusPill({ status, size = "hp" }: { status: TicketStatus; size?: "hp" | "tv" }) {
   const { label, icon, className } = styles[status];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold whitespace-nowrap ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border font-semibold whitespace-nowrap ${size === "tv" ? "px-[0.8em] py-[0.3em] text-[0.85em]" : "px-2.5 py-1 text-sm"} ${className}`}
     >
       {icon}
       {label}

@@ -33,7 +33,7 @@ export function Board({ initial, qr }: { initial: QueueSnapshot; qr: string }) {
     <main className="di-hijau grid h-dvh grid-rows-[auto_1fr_auto] overflow-hidden bg-lapangan-tua text-garis">
       <header className="flex items-center gap-8 border-b-2 border-garis px-[3vw] py-[1.5vh]">
         <h1 className="angka text-[clamp(1.5rem,2vw,2.5rem)]">{data.shop.name}</h1>
-        <LiveBadge state={state} serverTime={data.serverTime} />
+        <LiveBadge state={state} serverTime={data.serverTime} size="tv" />
         <div className="ml-auto flex items-center gap-8">
           {!armed && (
             <Button variant="garis" onClick={() => void chime.arm().then(() => setArmed(true), () => {})}>
@@ -102,7 +102,7 @@ function Chair({ barber }: { barber: PublicBarber }) {
       {barber.current ? (
         <>
           <span className="angka text-[1.5em] leading-none">{barber.current.number}</span>
-          <StatusPill status={barber.current.status} />
+          <StatusPill status={barber.current.status} size="tv" />
         </>
       ) : (
         <span>{idle}</span>

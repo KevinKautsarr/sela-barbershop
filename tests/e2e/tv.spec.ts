@@ -84,3 +84,13 @@ test("jam terus berjalan walau data berhenti datang", async ({ page }) => {
   await page.clock.fastForward(3 * 60_000);
   await expect(clock).not.toHaveText(before!);
 });
+
+test("status terbaca dari jauh", async ({ page }) => {
+  await taken();
+  await call("rian", ids.rian);
+  await page.goto("/tv");
+  const seats = page.getByRole("list", { name: "Semua kursi" });
+  for (const text of [seats.getByText("Dipanggil"), page.getByText(/^(Langsung|Menyambung)$/)]) {
+    expect(await text.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(24);
+  }
+});
