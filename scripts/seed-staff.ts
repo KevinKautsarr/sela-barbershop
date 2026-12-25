@@ -1,47 +1,46 @@
-import { createClient } from "@supabase/supabase-js";
-import { assertLocal, loadLocalEnv } from "./local-env";
+import { createAuth } from "../src/lib/auth-config";
+import { createDb } from "../src/lib/db/core";
+import { assertLocal, loadLocalEnv, loadNeonEnv } from "./local-env";
 
-// Membuat akun staf contoh. Pakai --remote hanya untuk proyek demo milik sendiri.
-loadLocalEnv();
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-if (!process.argv.includes("--remote")) assertLocal(url);
+// Membuat akun staf contoh. --neon hanya untuk projek demo milik sendiri.
+const neon = process.argv.includes("--neon");
+if (neon) loadNeonEnv();
+else loadLocalEnv();
+const { DATABASE_URL, BETTER_AUTH_SECRET, NEXT_PUBLIC_SITE_URL, SEED_STAFF_PASSWORD: password } = process.env;
+if (!neon) assertLocal(DATABASE_URL);
+if (!DATABASE_URL || !BETTER_AUTH_SECRET || !password) {
+  throw new Error("DATABASE_URL, BETTER_AUTH_SECRET, dan SEED_STAFF_PASSWORD harus diisi.");
+}
 
-const password = process.env.SEED_STAFF_PASSWORD;
-if (!password) throw new Error("SEED_STAFF_PASSWORD belum diisi.");
-
-const admin = createClient(url!, process.env.SUPABASE_SECRET_KEY!, {
-  auth: { persistSession: false, autoRefreshToken: false },
-});
-
-const { data: barbers, error } = await admin.from("barbers").select("id, name");
-if (error) throw error;
+const { pool, query } = createDb(DATABASE_URL);
+const auth = await createAuth({ pool, secret: BETTER_AUTH_SECRET, baseURL: NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000" }).$context;
+const barbers = await query<{ id: string; name: string }>("select id, name from public.barbers");
 const barberId = (name: string) => {
   const barber = barbers.find((b) => b.name === name);
   if (!barber) throw new Error(`Kapster ${name} tidak ada di database.`);
-  return barber.id as string;
+  return barber.id;
 };
 
 const accounts = [
-  { login: "owner", role: "owner", barber_id: null },
-  { login: "kasir", role: "cashier", barber_id: null },
-  ...["Rian", "Bayu", "Dimas"].map((name) => ({
-    login: name.toLowerCase(),
-    role: "barber",
-    barber_id: barberId(name),
-  })),
+  { login: "owner", role: "owner", barber: null },
+  { login: "kasir", role: "cashier", barber: null },
+  ...["Rian", "Bayu", "Dimas"].map((name) => ({ login: name.toLowerCase(), role: "barber", barber: barberId(name) })),
 ];
 
-await Promise.all(
-  accounts.map(async ({ login, role, barber_id }) => {
-    const email = `${login}@sela.test`;
-    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-    if (created.error?.code === "email_exists") {
-      console.log(`${email} sudah ada`);
-      return;
-    }
-    if (created.error) throw created.error;
-    const inserted = await admin.from("staff").insert({ user_id: created.data.user.id, role, barber_id });
-    if (inserted.error) throw inserted.error;
-    console.log(`${email} dibuat (${role})`);
-  }),
-);
+for (const { login, role, barber } of accounts) {
+  const email = `${login}@sela.test`;
+  const known = await auth.internalAdapter.findUserByEmail(email);
+  const user = known?.user ?? (await auth.internalAdapter.createUser({ email, name: login, emailVerified: true }, { method: "admin" }));
+  const accountsOfUser = await auth.internalAdapter.findAccounts(user.id);
+  if (accountsOfUser.length === 0) {
+    await auth.internalAdapter.linkAccount({
+      userId: user.id,
+      accountId: user.id,
+      providerId: "credential",
+      password: await auth.password.hash(password),
+    });
+  }
+  await query("insert into public.staff (user_id, role, barber_id) values ($1, $2, $3) on conflict (user_id) do nothing", [user.id, role, barber]);
+  console.log(`${email} ${known ? "sudah ada" : `dibuat (${role})`}`);
+}
+await pool.end();

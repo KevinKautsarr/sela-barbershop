@@ -184,3 +184,17 @@ test("pesan untuk staf membicarakan pelanggan, bukan staf", async ({ page }) => 
   await page.getByRole("button", { name: "Masukkan lagi nomor 1" }).click();
   await expect(page.getByText("Pelanggan ini sudah punya nomor lain yang aktif.")).toBeVisible();
 });
+
+test("tebakan kata sandi dibatasi, dan kata sandi benar pun ikut tertahan", async ({ page }) => {
+  await admin.from("login_attempts").insert(Array.from({ length: 9 }, () => ({ ip: "lokal" })));
+  await page.goto("/masuk");
+  const send = async (password: string) => {
+    await page.getByLabel("Email").fill("rian@sela.test");
+    await page.getByLabel("Kata sandi").fill(password);
+    await page.getByRole("button", { name: "Masuk" }).click();
+  };
+  await send("salah-kesepuluh");
+  await expect(page.getByText("Email atau kata sandi belum cocok.")).toBeVisible();
+  await send(process.env.SEED_STAFF_PASSWORD!);
+  await expect(page.getByText("Terlalu banyak percobaan.")).toBeVisible();
+});
