@@ -14,14 +14,24 @@ export function createChime(): Chime {
     oscillator.start(at);
     oscillator.stop(at + 0.65);
   };
+  // HP yang dikunci menidurkan audio; tanpa ini tombolnya bilang menyala padahal senyap.
+  const wake = async () => {
+    if (audio && audio.state !== "running" && document.visibilityState === "visible") {
+      await audio.resume().catch(() => {});
+    }
+  };
   const play = () => {
     if (!audio) return;
+    void wake();
     tone(audio, 784, audio.currentTime);
     tone(audio, 1047, audio.currentTime + 0.25);
   };
   return {
     async arm() {
-      audio ??= new AudioContext();
+      if (!audio) {
+        audio = new AudioContext();
+        document.addEventListener("visibilitychange", () => void wake());
+      }
       await audio.resume();
       play();
     },
