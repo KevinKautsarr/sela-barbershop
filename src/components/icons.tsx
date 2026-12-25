@@ -55,3 +55,8 @@ export const CrossIcon = () => (
     <path d="M5 5l10 10M15 5L5 15" />
   </Icon>
 );
+export const ChevronIcon = () => (
+  <Icon>
+    <path d="M7.5 4.5L13 10l-5.5 5.5" />
+  </Icon>
+);

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { admin, ids, must, noHorizontalScroll, resetDb, taken } from "./helpers";
+import { admin, ids, must, noHorizontalScroll, resetDb, signInAs, taken } from "./helpers";
 
 test.beforeEach(() => resetDb());
 
@@ -71,4 +71,25 @@ test("tombol penutup rata dengan tepi isi di layar lebar", async ({ page }) => {
   expect(await right(page.getByRole("link", { name: "Ambil nomor" }).last())).toBe(
     await right(page.getByRole("region", { name: "Kapster" }).getByRole("list")),
   );
+});
+
+test("menekan layanan atau kapster langsung memilihnya di halaman antre", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("region", { name: "Layanan dan harga" }).getByRole("link", { name: /Cukur jenggot/ }).click();
+  await expect(page.getByRole("radio", { name: /^Cukur jenggot/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: /^Siapa saja/ })).toBeChecked();
+  await page.goto("/");
+  await page.getByRole("link", { name: "Pilih Bayu" }).click();
+  await expect(page.getByRole("radio", { name: /^Bayu/ })).toBeChecked();
+});
+
+test("papan skor di hero menampilkan nomor di setiap kursi", async ({ page }) => {
+  await taken({ name: "Budi Rahasia" });
+  await page.goto("/");
+  const board = page.getByRole("list", { name: "Semua kursi" });
+  await expect(board.getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByText("Langsung")).toBeVisible();
+  must(await (await signInAs("rian")).rpc("call_next", { p_barber_id: ids.rian }));
+  await expect(board.getByRole("listitem").filter({ hasText: "Rian" })).toContainText(/1\s*Dipanggil/);
+  expect(await page.content()).not.toContain("Budi Rahasia");
 });

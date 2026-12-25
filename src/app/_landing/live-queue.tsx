@@ -4,10 +4,12 @@ import Link from "next/link";
 import { createContext, use, type ReactNode } from "react";
 import { buttonClass } from "@/components/button";
 import { FlipNumber } from "@/components/flip-number";
+import { ChevronIcon } from "@/components/icons";
 import { LiveBadge } from "@/components/live-badge";
-import { formatWait } from "@/lib/format";
+import { StatusPill } from "@/components/status-pill";
+import { formatIdr, formatWait } from "@/lib/format";
 import { useLive, type LiveData } from "@/lib/live/use-live";
-import type { PublicBarber, QueueSnapshot } from "@/lib/queue/types";
+import type { PublicBarber, PublicService, QueueSnapshot } from "@/lib/queue/types";
 
 type Live = LiveData<QueueSnapshot | null>;
 const LiveContext = createContext<Live | null>(null);
@@ -49,23 +51,98 @@ export function JoinButton() {
     return <p className="text-lg font-semibold">Antrean penuh untuk saat ini. Coba lagi sebentar lagi.</p>;
   }
   return (
-    <Link href="/antre" className={`${buttonClass({ variant: "kok", size: "lg" })} lg:min-w-64 lg:self-start`}>
+    <Link href="/antre" className={`${buttonClass({ variant: "kok", size: "lg" })} sm:min-w-64`}>
       Ambil nomor
     </Link>
   );
 }
 
+const idleStates = { available: "Siap", break: "Istirahat", off: "Tidak bertugas" };
+
 function barberState({ status, current }: PublicBarber) {
   if (current) return `${current.status === "called" ? "Memanggil" : "Melayani"} nomor ${current.number}`;
-  return { available: "Siap", break: "Istirahat", off: "Tidak bertugas" }[status];
+  return idleStates[status];
+}
+
+/** Papan yang sama dengan TV toko: siapa di kursi mana, sekarang. */
+export function ChairBoard() {
+  const { data } = useQueue();
+  if (!data) return null;
+  return (
+    <ul aria-label="Semua kursi" className="divide-y divide-garis/35 border-t-2 border-garis">
+      {data.barbers.map((b) => (
+        <li
+          key={b.id}
+          className="grid min-h-13 grid-cols-[4rem_1fr_auto_7rem] items-center gap-x-3 px-5 py-2 lg:min-h-18 lg:px-10 lg:text-lg"
+        >
+          <span>Kursi {b.chairNo}</span>
+          <span className="truncate font-semibold">{b.name}</span>
+          <span className="angka text-2xl leading-none">{b.current?.number}</span>
+          <span className="justify-self-end">
+            {b.current ? <StatusPill status={b.current.status} /> : idleStates[b.status]}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function ServiceHint() {
+  if (useQueue().data?.shop.closed !== null) return null;
+  return <p className="mt-3 max-w-[32ch] text-redup">Pilih satu, lalu tinggal isi nama untuk mengambil nomor.</p>;
+}
+
+const rowLook = "flex items-center justify-between gap-6 py-5";
+
+/** Selama antrean dibuka, tiap baris membawa pilihannya ke halaman ambil nomor. */
+export function ServiceList({ initial }: { initial: PublicService[] }) {
+  const { data } = useQueue();
+  const open = data?.shop.closed === null;
+  return (
+    <ul className="divide-y divide-tinta/12 border-y border-tinta/12">
+      {(data?.services ?? initial).map((s) => {
+        const content = (
+          <>
+            <span className="min-w-0">
+              <span className="block text-xl font-semibold wrap-anywhere">{s.name}</span>
+              <span className="text-redup">{s.durationMin} menit</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-4 text-xl font-semibold tabular-nums">
+              {formatIdr(s.priceIdr)}
+              {open && (
+                <span className="text-lapangan transition-transform duration-180 group-hover:translate-x-1">
+                  <ChevronIcon />
+                </span>
+              )}
+            </span>
+          </>
+        );
+        return (
+          <li key={s.id}>
+            {open ? (
+              <Link
+                href={`/antre?layanan=${s.id}`}
+                className={`${rowLook} group -mx-3 rounded-kontrol px-3 transition-colors duration-180 hover:bg-garis`}
+              >
+                {content}
+              </Link>
+            ) : (
+              <div className={rowLook}>{content}</div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 export function BarberList({ initial }: { initial: PublicBarber[] }) {
-  const barbers = useQueue().data?.barbers ?? initial;
+  const { data } = useQueue();
+  const open = data?.shop.closed === null;
   return (
     <ul className="mt-7 divide-y-2 divide-lapangan border-2 border-lapangan bg-garis md:grid md:auto-cols-fr md:grid-flow-col md:divide-x-2 md:divide-y-0">
-      {barbers.map((b) => (
-        <li key={b.id} className="flex min-w-0 flex-col gap-6 p-5 md:min-h-64 md:justify-between md:p-7">
+      {(data?.barbers ?? initial).map((b) => (
+        <li key={b.id} className="flex min-w-0 flex-col gap-6 p-5 md:min-h-72 md:justify-between md:p-7">
           <div className="flex items-baseline justify-between gap-4">
             <span>Kursi {b.chairNo}</span>
             <span className="text-right font-semibold">{barberState(b)}</span>
@@ -73,6 +150,14 @@ export function BarberList({ initial }: { initial: PublicBarber[] }) {
           <div>
             <h3 className="angka text-3xl leading-none wrap-anywhere">{b.name}</h3>
             {b.specialty && <p className="mt-2 text-lg text-redup">{b.specialty}</p>}
+            {open && b.status === "available" && (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <Link href={`/antre?kapster=${b.id}`} className={buttonClass({ variant: "garis" })}>
+                  Pilih {b.name}
+                </Link>
+                <span className="text-sm text-redup tabular-nums">{formatWait(b.wait)}</span>
+              </div>
+            )}
           </div>
         </li>
       ))}
