@@ -49,7 +49,7 @@ export function JoinButton() {
     return <p className="text-lg font-semibold">Antrean penuh untuk saat ini. Coba lagi sebentar lagi.</p>;
   }
   return (
-    <Link href="/antre" className={`${buttonClass({ variant: "kok", size: "lg" })} lg:min-w-64 lg:justify-self-start lg:self-start`}>
+    <Link href="/antre" className={`${buttonClass({ variant: "kok", size: "lg" })} lg:min-w-64 lg:self-start`}>
       Ambil nomor
     </Link>
   );

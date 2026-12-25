@@ -63,3 +63,12 @@ test("muat di 320px", async ({ page }) => {
   await page.goto("/");
   expect(await noHorizontalScroll(page)).toBe(true);
 });
+
+test("tombol penutup rata dengan tepi isi di layar lebar", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const right = async (l: ReturnType<typeof page.getByRole>) => l.evaluate((el) => Math.round(el.getBoundingClientRect().right));
+  expect(await right(page.getByRole("link", { name: "Ambil nomor" }).last())).toBe(
+    await right(page.getByRole("region", { name: "Kapster" }).getByRole("list")),
+  );
+});
