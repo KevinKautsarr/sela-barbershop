@@ -31,10 +31,6 @@ next-env.d.ts
 /blob-report/
 /playwright/.auth/
 
-# supabase lokal
-/supabase/.temp/
-/supabase/.branches/
-
 # deploy
 .vercel
 
@@ -44,3 +40,6 @@ next-env.d.ts
 Thumbs.db
 .vscode/
 .idea/
+
+# tautan projek Neon
+.neon

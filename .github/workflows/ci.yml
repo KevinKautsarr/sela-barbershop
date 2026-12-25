@@ -39,9 +39,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx supabase start
+      - run: npm run db:up
       - run: npm run setup:env
-      - run: npm run seed:staff
+      - run: npm run db:reset
       - run: npm run test:db
 
   e2e:
@@ -55,9 +55,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx supabase start
+      - run: npm run db:up
       - run: npm run setup:env
-      - run: npm run seed:staff
+      - run: npm run db:reset
+      # next build tidak membaca .env.development.local.
+      - run: cp .env.development.local .env.local
       - run: npm run build
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
