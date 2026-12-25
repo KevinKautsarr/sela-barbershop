@@ -13,6 +13,7 @@ async function run(fn: string, args: Record<string, string>): Promise<ActionResu
   if (!error) return { ok: true };
   const code = error.code === "42501" ? "NOT_STAFF" : toQueueError(error);
   if (code === "UNKNOWN") console.error(fn, error);
+  if (code === "ALREADY_QUEUED") return { ok: false, message: "Pelanggan ini sudah punya nomor lain yang aktif." };
   return { ok: false, message: queueErrorMessage(code) };
 }
 

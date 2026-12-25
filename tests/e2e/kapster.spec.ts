@@ -174,3 +174,13 @@ test("kapster nonaktif tidak bisa masuk", async ({ page }) => {
   await page.goto("/kapster");
   await expect(page).toHaveURL(/\/masuk$/);
 });
+
+test("pesan untuk staf membicarakan pelanggan, bukan staf", async ({ page }) => {
+  const device = crypto.randomUUID();
+  const old = await taken({ device, name: "Sari" });
+  must(await admin.from("tickets").update({ status: "skipped" }).eq("id", old.id).select());
+  await taken({ device, name: "Sari" });
+  await login(page, "rian");
+  await page.getByRole("button", { name: "Masukkan lagi nomor 1" }).click();
+  await expect(page.getByText("Pelanggan ini sudah punya nomor lain yang aktif.")).toBeVisible();
+});
