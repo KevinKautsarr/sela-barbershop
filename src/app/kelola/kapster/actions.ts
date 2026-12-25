@@ -1,46 +1,45 @@
 "use server";
 
 import { z } from "zod";
-import { createServerClient } from "@/lib/supabase/server";
+import { attemptAsStaff } from "@/lib/auth";
 import { fieldErrors, finish } from "../save";
 import type { EditState } from "../use-editor";
 
-const name = "Isi nama kapster, maksimal 40 karakter.";
-const chair = "Isi nomor kursi antara 1 dan 99.";
+const nameError = "Isi nama kapster, maksimal 40 karakter.";
+const chairError = "Isi nomor kursi antara 1 dan 99.";
 
 const Barber = z.object({
-  name: z.string().trim().min(1, name).max(40, name),
-  chair: z.string().trim().regex(/^\d+$/, chair).transform(Number).pipe(z.int().min(1, chair).max(99, chair)),
+  name: z.string().trim().min(1, nameError).max(40, nameError),
+  chair: z.string().trim().regex(/^\d+$/, chairError).transform(Number).pipe(z.int().min(1, chairError).max(99, chairError)),
   specialty: z.string().trim().max(60, "Keahlian maksimal 60 karakter."),
 });
 
 export async function saveBarberAction(id: string | null, form: FormData): Promise<EditState> {
   const parsed = Barber.safeParse(Object.fromEntries(form));
   if (!parsed.success) return fieldErrors(parsed.error);
-  const row = { name: parsed.data.name, chair_no: parsed.data.chair, specialty: parsed.data.specialty || null };
-  const client = await createServerClient();
+  const { name, chair } = parsed.data;
+  const specialty = parsed.data.specialty || null;
 
-  let result;
-  if (id) {
-    const active = form.get("active") === "on";
-    // Kapster yang diaktifkan lagi mulai dari Pulang, sampai ia sendiri siap.
-    const change = active ? { ...row, is_active: true } : { ...row, is_active: false, status: "off" };
-    result = await client.from("barbers").update(change).eq("id", id).select("id");
-  } else {
-    result = await client.from("barbers").insert(row).select("id");
-  }
+  const result = await attemptAsStaff((q) =>
+    id
+      ? // Kapster yang diaktifkan lagi mulai dari Pulang, sampai ia sendiri siap.
+        q(
+          `update public.barbers set name = $2, chair_no = $3, specialty = $4, is_active = $5,
+                  status = case when $5 then status else 'off' end
+            where id = $1 returning id`,
+          [id, name, chair, specialty, form.get("active") === "on"],
+        )
+      : q("insert into public.barbers (name, chair_no, specialty) values ($1, $2, $3) returning id", [name, chair, specialty]),
+  );
 
   if (result.error?.message === "BARBER_HOLDING") {
-    return { formError: `${row.name} masih memegang nomor ${result.error.details}. Selesaikan dulu.` };
+    return { formError: `${name} masih memegang nomor ${result.error.detail}. Selesaikan dulu.` };
   }
   if (result.error?.code === "23505") {
-    const holder = await client
-      .from("barbers")
-      .select("name")
-      .eq("chair_no", row.chair_no)
-      .eq("is_active", true)
-      .maybeSingle<{ name: string }>();
-    return { fieldErrors: { chair: `Kursi ${row.chair_no} sudah dipakai ${holder.data?.name ?? "kapster lain"}.` } };
+    const holder = await attemptAsStaff((q) =>
+      q<{ name: string }>("select name from public.barbers where chair_no = $1 and is_active", [chair]),
+    );
+    return { fieldErrors: { chair: `Kursi ${chair} sudah dipakai ${holder.data?.[0]?.name ?? "kapster lain"}.` } };
   }
   return finish(result);
 }

@@ -1,7 +1,8 @@
 import "server-only";
 import { z } from "zod";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { query } from "@/lib/db";
 import { remainingMinutes, simulateQueue, toRange, waitForNew, type SimBarber, type SimTicket } from "./estimate";
+import { pollInterval } from "./poll";
 import type { BarberStatus, PublicBarber, QueueSnapshot, TicketStatus, TicketView } from "./types";
 
 const NEXT_NUMBERS = 5;
@@ -27,7 +28,6 @@ type ActiveRow = {
   id: string;
   number: number;
   status: "waiting" | "called" | "serving";
-  service_date: string;
   duration_min: number;
   preferred_barber_id: string | null;
   barber_id: string | null;
@@ -35,46 +35,34 @@ type ActiveRow = {
   started_at: string | null;
 };
 
-type State = { shop: ShopRow; barbers: BarberRow[]; active: ActiveRow[]; today: string; now: Date };
+type ServiceRow = { id: string; name: string; duration_min: number; price_idr: number };
 
-function must<T>({ data, error }: { data: T | null; error: { message: string } | null }): T {
-  if (error) throw new Error(`Gagal membaca antrean: ${error.message}`);
-  return data as T;
-}
+type Loaded = { shop: ShopRow; barbers: BarberRow[]; services: ServiceRow[]; active: ActiveRow[]; today: string };
+type State = Loaded & { now: Date };
 
+/** Satu perjalanan ke database, karena setiap layar memintanya tiap beberapa detik. */
 async function loadState(): Promise<State> {
   // Dicatat sebelum membaca: jawaban yang lambat tidak boleh tampak lebih baru dari isinya.
   const now = new Date();
-  const db = createAdminClient();
-  const [shop, barbers, active, today] = await Promise.all([
-    db
-      .from("shop_settings")
-      .select("name, address, timezone, open_time, close_time, is_open, max_waiting")
-      .single<ShopRow>(),
-    db
-      .from("barbers")
-      .select("id, name, chair_no, specialty, photo_url, status")
-      .eq("is_active", true)
-      .order("chair_no")
-      .returns<BarberRow[]>(),
-    db
-      .from("tickets")
-      .select("id, number, status, service_date, duration_min, preferred_barber_id, barber_id, called_at, started_at")
-      .in("status", ["waiting", "called", "serving"])
-      .order("queued_at")
-      .order("number")
-      .returns<ActiveRow[]>(),
-    db.rpc("shop_today"),
-  ]);
-  const date = must<string>(today);
-  return {
-    shop: must(shop),
-    barbers: must(barbers),
-    // Sisa kemarin baru ditutup oleh operasi pertama hari ini; jangan ikut dihitung.
-    active: must(active).filter((t) => t.service_date === date),
-    today: date,
-    now,
-  };
+  const [state] = await query<Loaded>(`
+    select public.shop_today() as today,
+      (select to_json(s) from (
+        select name, address, timezone, open_time, close_time, is_open, max_waiting from public.shop_settings where id = 1
+      ) s) as shop,
+      (select coalesce(json_agg(b order by b.chair_no), '[]') from (
+        select id, name, chair_no, specialty, photo_url, status from public.barbers where is_active
+      ) b) as barbers,
+      (select coalesce(json_agg(json_build_object(
+          'id', id, 'name', name, 'duration_min', duration_min, 'price_idr', price_idr) order by sort), '[]')
+        from public.services where is_active) as services,
+      -- Sisa kemarin baru ditutup oleh operasi pertama hari ini; jangan ikut dihitung.
+      (select coalesce(json_agg(json_build_object(
+          'id', id, 'number', number, 'status', status, 'duration_min', duration_min,
+          'preferred_barber_id', preferred_barber_id, 'barber_id', barber_id,
+          'called_at', called_at, 'started_at', started_at) order by queued_at, number), '[]')
+        from public.tickets
+        where status in ('waiting', 'called', 'serving') and service_date = public.shop_today()) as active`);
+  return { ...state, now };
 }
 
 function simulation({ barbers, active, now }: State): { barbers: SimBarber[]; waiting: SimTicket[] } {
@@ -99,33 +87,34 @@ function simulation({ barbers, active, now }: State): { barbers: SimBarber[]; wa
   };
 }
 
-function withinHours(shop: ShopRow, now: Date): boolean {
-  const time = new Intl.DateTimeFormat("en-GB", {
+function shopTime(shop: ShopRow, now: Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
     timeZone: shop.timezone,
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
     hourCycle: "h23",
   }).format(now);
-  return time >= shop.open_time && time < shop.close_time;
+}
+
+const withinHours = (shop: ShopRow, time: string) => time >= shop.open_time && time < shop.close_time;
+
+function pollMs({ shop, active, now }: State): number {
+  return pollInterval({ time: shopTime(shop, now), open: shop.open_time, close: shop.close_time, active: active.length > 0 });
 }
 
 const shortTime = (time: string) => time.slice(0, 5).replace(":", ".");
 
 /** Data untuk semua layar publik. Jangan menambah data pelanggan di sini. */
 export async function getQueueSnapshot(): Promise<QueueSnapshot> {
-  const db = createAdminClient();
-  const [state, services] = await Promise.all([
-    loadState(),
-    db.from("services").select("id, name, duration_min, price_idr").eq("is_active", true).order("sort"),
-  ]);
+  const state = await loadState();
   const { shop, active, now } = state;
   const sim = simulation(state);
   const order = simulateQueue(sim.barbers, sim.waiting);
   const numberOf = new Map(active.map((t) => [t.id, t.number]));
 
   let closed: QueueSnapshot["shop"]["closed"] = null;
-  if (!shop.is_open || !withinHours(shop, now)) closed = "closed";
+  if (!shop.is_open || !withinHours(shop, shopTime(shop, now))) closed = "closed";
   else if (sim.waiting.length >= shop.max_waiting) closed = "full";
 
   return {
@@ -136,7 +125,7 @@ export async function getQueueSnapshot(): Promise<QueueSnapshot> {
       closeTime: shortTime(shop.close_time),
       closed,
     },
-    services: must(services).map((s) => ({
+    services: state.services.map((s) => ({
       id: s.id,
       name: s.name,
       durationMin: s.duration_min,
@@ -163,6 +152,7 @@ export async function getQueueSnapshot(): Promise<QueueSnapshot> {
     nextNumbers: (order.size > 0 ? [...order.keys()] : sim.waiting.map((t) => t.id)).slice(0, NEXT_NUMBERS).map((id) => numberOf.get(id)!),
     anyWait: waitForNew(sim.barbers, sim.waiting, null),
     serverTime: now.toISOString(),
+    pollMs: pollMs(state),
   };
 }
 
@@ -175,26 +165,25 @@ type TicketRow = {
   service_name: string;
   price_idr: number;
   preferred_barber_id: string | null;
-  preferred: { name: string } | null;
-  barber: { name: string; chair_no: number } | null;
+  preferred_name: string | null;
+  barber_name: string | null;
+  barber_chair: number | null;
 };
 
 export async function getTicketView(token: string): Promise<TicketView | null> {
   if (!z.uuid().safeParse(token).success) return null;
-  const db = createAdminClient();
-  const [found, state] = await Promise.all([
-    db
-      .from("tickets")
-      .select(
-        `id, number, status, service_date, customer_name, service_name, price_idr, preferred_barber_id,
-         preferred:barbers!tickets_preferred_barber_id_fkey (name),
-         barber:barbers!tickets_barber_id_fkey (name, chair_no)`,
-      )
-      .eq("token", token)
-      .maybeSingle<TicketRow>(),
+  const [[ticket], state] = await Promise.all([
+    query<TicketRow>(
+      `select t.id, t.number, t.status, t.service_date, t.customer_name, t.service_name, t.price_idr,
+              t.preferred_barber_id, p.name as preferred_name, b.name as barber_name, b.chair_no as barber_chair
+         from public.tickets t
+         left join public.barbers p on p.id = t.preferred_barber_id
+         left join public.barbers b on b.id = t.barber_id
+        where t.token = $1`,
+      [token],
+    ),
     loadState(),
   ]);
-  const ticket = must(found);
   if (!ticket) return null;
 
   const unfinished = ["waiting", "called", "serving"].includes(ticket.status);
@@ -210,11 +199,12 @@ export async function getTicketView(token: string): Promise<TicketView | null> {
     customerName: ticket.customer_name,
     serviceName: ticket.service_name,
     priceIdr: ticket.price_idr,
-    preferredBarberName: ticket.preferred?.name ?? null,
+    preferredBarberName: ticket.preferred_name,
     preferredUnavailable: waiting && ticket.preferred_barber_id !== null && preferred?.status !== "available",
-    barber: ticket.barber && { name: ticket.barber.name, chairNo: ticket.barber.chair_no },
+    barber: ticket.barber_name === null ? null : { name: ticket.barber_name, chairNo: ticket.barber_chair! },
     ahead: position?.ahead ?? null,
     wait: position ? toRange(position.startMin) : null,
     serverTime: state.now.toISOString(),
+    pollMs: pollMs(state),
   };
 }

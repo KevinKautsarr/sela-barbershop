@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/auth";
 import { formatIdr } from "@/lib/format";
-import { createServerClient } from "@/lib/supabase/server";
+import { asStaff } from "@/lib/db";
 import { EditableRow, type Column } from "../row";
 import { saveServiceAction } from "./actions";
 
@@ -14,12 +14,12 @@ const columns: Column[] = [
 ];
 
 export default async function Page() {
-  await requireStaff(["owner"]);
-  const { data, error } = await (await createServerClient())
-    .from("services")
-    .select("id, name, duration_min, price_idr, is_active")
-    .order("sort");
-  if (error) throw new Error(error.message);
+  const { userId } = await requireStaff(["owner"]);
+  const data = await asStaff(userId, (q) =>
+    q<{ id: string; name: string; duration_min: number; price_idr: number; is_active: boolean }>(
+      "select id, name, duration_min, price_idr, is_active from public.services order by sort",
+    ),
+  );
 
   return (
     <>

@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { createServerClient } from "@/lib/supabase/server";
+import { attemptAsStaff } from "@/lib/auth";
 import { fieldErrors, finish } from "../save";
 import type { EditState } from "../use-editor";
 
@@ -24,17 +24,19 @@ export async function saveShopAction(form: FormData): Promise<EditState> {
   const parsed = Shop.safeParse(Object.fromEntries(form));
   if (!parsed.success) return fieldErrors(parsed.error);
   const { name, address, open, close, maxWaiting, grace } = parsed.data;
-  const client = await createServerClient();
   return finish(
-    await client
-      .from("shop_settings")
-      .update({ name, address, open_time: open, close_time: close, max_waiting: maxWaiting, grace_minutes: grace })
-      .eq("id", 1)
-      .select("id"),
+    await attemptAsStaff((q) =>
+      q(
+        `update public.shop_settings set name = $1, address = $2, open_time = $3, close_time = $4,
+                max_waiting = $5, grace_minutes = $6 where id = 1 returning id`,
+        [name, address, open, close, maxWaiting, grace],
+      ),
+    ),
   );
 }
 
 export async function setOpenAction(isOpen: boolean): Promise<EditState> {
-  const client = await createServerClient();
-  return finish(await client.from("shop_settings").update({ is_open: isOpen }).eq("id", 1).select("id"));
+  return finish(
+    await attemptAsStaff((q) => q("update public.shop_settings set is_open = $1 where id = 1 returning id", [isOpen])),
+  );
 }

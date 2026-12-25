@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/auth";
 import { joinQr, joinUrl } from "@/lib/qr";
-import { createServerClient } from "@/lib/supabase/server";
+import { asStaff } from "@/lib/db";
 import { PrintButton } from "./print-button";
 
 export const metadata: Metadata = { title: "Poster QR" };
 
 export default async function Page() {
-  await requireStaff(["owner"]);
-  const client = await createServerClient();
-  const [{ data, error }, qr] = await Promise.all([client.from("shop_settings").select("name").single(), joinQr()]);
-  if (error) throw new Error(error.message);
+  const { userId } = await requireStaff(["owner"]);
+  const [[shop], qr] = await Promise.all([
+    asStaff(userId, (q) => q<{ name: string }>("select name from public.shop_settings where id = 1")),
+    joinQr(),
+  ]);
   const { hostname, host, pathname } = new URL(joinUrl);
 
   return (
@@ -26,7 +27,7 @@ export default async function Page() {
       </div>
       <article className="poster mt-7 grid aspect-210/297 w-full max-w-md grid-rows-[auto_1fr_auto] bg-lapangan text-garis print:mt-0 print:h-[296mm] print:w-[210mm] print:max-w-none">
         <header className="border-b-[0.5cqw] border-garis px-[7cqw] py-[6cqw]">
-          <p className="angka text-[8cqw] leading-none">{data.name}</p>
+          <p className="angka text-[8cqw] leading-none">{shop.name}</p>
           <p className="mt-[2.5cqw] text-[4.4cqw] leading-tight font-semibold">Potong rambut, tanpa nunggu di tempat.</p>
         </header>
         <div className="grid place-items-center">

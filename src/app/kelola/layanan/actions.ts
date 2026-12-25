@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { parseIdr } from "@/lib/format";
-import { createServerClient } from "@/lib/supabase/server";
+import { attemptAsStaff } from "@/lib/auth";
 import { fieldErrors, finish } from "../save";
 import type { EditState } from "../use-editor";
 
@@ -19,12 +19,20 @@ const Service = z.object({
 export async function saveServiceAction(id: string | null, form: FormData): Promise<EditState> {
   const parsed = Service.safeParse(Object.fromEntries(form));
   if (!parsed.success) return fieldErrors(parsed.error);
-  const row = { name: parsed.data.name, duration_min: parsed.data.duration, price_idr: parsed.data.price };
-  const services = (await createServerClient()).from("services");
+  const { name, duration, price } = parsed.data;
 
-  if (id) {
-    return finish(await services.update({ ...row, is_active: form.get("active") === "on" }).eq("id", id).select("id"));
-  }
-  const last = await services.select("sort").order("sort", { ascending: false }).limit(1).maybeSingle<{ sort: number }>();
-  return finish(await services.insert({ ...row, sort: (last.data?.sort ?? 0) + 1 }).select("id"));
+  return finish(
+    await attemptAsStaff((q) =>
+      id
+        ? q(
+            "update public.services set name = $2, duration_min = $3, price_idr = $4, is_active = $5 where id = $1 returning id",
+            [id, name, duration, price, form.get("active") === "on"],
+          )
+        : q(
+            `insert into public.services (name, duration_min, price_idr, sort)
+             select $1, $2, $3, coalesce(max(sort), 0) + 1 from public.services returning id`,
+            [name, duration, price],
+          ),
+    ),
+  );
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { query } from "@/lib/db";
 import { DEVICE_COOKIE } from "./device-cookie";
 
 /** Dipasang oleh proxy.ts saat /antre dibuka; null jika cookie diblokir. */
@@ -11,16 +11,10 @@ export async function getDeviceId(): Promise<string | null> {
 }
 
 export async function getActiveTicketToken(deviceId: string): Promise<string | null> {
-  const db = createAdminClient();
-  const today = await db.rpc("shop_today");
-  if (today.error) throw new Error(today.error.message);
-  const { data, error } = await db
-    .from("tickets")
-    .select("token")
-    .eq("device_id", deviceId)
-    .eq("service_date", today.data)
-    .in("status", ["waiting", "called", "serving"])
-    .maybeSingle<{ token: string }>();
-  if (error) throw new Error(error.message);
-  return data?.token ?? null;
+  const [ticket] = await query<{ token: string }>(
+    `select token from public.tickets
+      where device_id = $1 and service_date = public.shop_today() and status in ('waiting', 'called', 'serving')`,
+    [deviceId],
+  );
+  return ticket?.token ?? null;
 }

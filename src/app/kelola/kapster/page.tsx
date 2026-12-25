@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/auth";
-import { createServerClient } from "@/lib/supabase/server";
+import { asStaff } from "@/lib/db";
 import { EditableRow, type Column } from "../row";
 import { saveBarberAction } from "./actions";
 
@@ -13,13 +13,12 @@ const columns: Column[] = [
 ];
 
 export default async function Page() {
-  await requireStaff(["owner"]);
-  const { data, error } = await (await createServerClient())
-    .from("barbers")
-    .select("id, name, chair_no, specialty, is_active")
-    .order("is_active", { ascending: false })
-    .order("chair_no");
-  if (error) throw new Error(error.message);
+  const { userId } = await requireStaff(["owner"]);
+  const data = await asStaff(userId, (q) =>
+    q<{ id: string; name: string; chair_no: number; specialty: string | null; is_active: boolean }>(
+      "select id, name, chair_no, specialty, is_active from public.barbers order by is_active desc, chair_no",
+    ),
+  );
 
   return (
     <>

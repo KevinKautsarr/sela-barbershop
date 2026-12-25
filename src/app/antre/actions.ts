@@ -6,7 +6,7 @@ import { getActiveTicketToken, getDeviceId } from "@/lib/device";
 import { normalizePhone } from "@/lib/phone";
 import { queueErrorMessage, toQueueError } from "@/lib/queue/errors";
 import type { FormState, JoinState } from "@/lib/queue/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { takeTicket } from "@/lib/queue/take-ticket";
 
 const text = (value: FormDataEntryValue | null) => (typeof value === "string" ? value.trim() : "");
 
@@ -35,17 +35,17 @@ export async function takeTicketAction(_previous: JoinState, form: FormData): Pr
   if (Object.keys(fieldErrors).length > 0) return { fieldErrors, values };
 
   const deviceId = await getDeviceId();
-  const { data, error } = await createAdminClient().rpc("take_ticket", {
-    p_name: name,
-    p_service_id: service.data,
-    p_barber_id: barber.data,
-    p_device_id: deviceId,
-    p_source: "qr",
-    p_phone: phone,
-    p_note: note || null,
+  const { data, error } = await takeTicket({
+    name,
+    serviceId: service.data!,
+    barberId: barber.data!,
+    deviceId,
+    source: "qr",
+    phone,
+    note: note || null,
   });
 
-  let token: string | null = data?.[0]?.token ?? null;
+  let token: string | null = data?.token ?? null;
   if (error) {
     const code = toQueueError(error);
     if (code === "UNKNOWN") console.error("take_ticket", error);

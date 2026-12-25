@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: "Panel kapster", robots: { index: fal
 
 export default async function Page() {
   const staff = await requireStaff();
-  return <Panel initial={await getStaffQueue()} ownBarberId={staff.barberId} role={staff.role} />;
+  return <Panel initial={await getStaffQueue(staff.userId)} ownBarberId={staff.barberId} role={staff.role} />;
 }

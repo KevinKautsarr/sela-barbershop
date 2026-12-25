@@ -1,5 +1,5 @@
 import "server-only";
-import { createServerClient } from "@/lib/supabase/server";
+import { asStaff } from "@/lib/db";
 import { getQueueSnapshot } from "./snapshot";
 import type { PublicBarber, PublicService, TicketStatus } from "./types";
 
@@ -24,36 +24,48 @@ export type StaffQueue = {
   tickets: StaffTicket[];
   graceMinutes: number;
   serverTime: string;
+  pollMs: number;
+};
+
+type Row = {
+  id: string;
+  number: number;
+  status: TicketStatus;
+  customer_name: string;
+  phone: string | null;
+  note: string | null;
+  service_name: string;
+  duration_min: number;
+  preferred_barber_id: string | null;
+  barber_id: string | null;
+  called_at: string | null;
 };
 
 /** Memakai sesi staf: jika RLS menolak, tidak ada data pelanggan yang keluar. */
-export async function getStaffQueue(): Promise<StaffQueue> {
-  const client = await createServerClient();
-  const [snapshot, today, shop] = await Promise.all([
+export async function getStaffQueue(userId: string): Promise<StaffQueue> {
+  const [snapshot, { shop, tickets }] = await Promise.all([
     getQueueSnapshot(),
-    client.rpc("shop_today"),
-    client.from("shop_settings").select("grace_minutes").single(),
+    asStaff(userId, async (q) => ({
+      shop: await q<{ grace_minutes: number }>("select grace_minutes from public.shop_settings where id = 1"),
+      tickets: await q<Row>(
+        `select id, number, status, customer_name, phone, note, service_name, duration_min,
+                preferred_barber_id, barber_id, called_at
+           from public.tickets
+          where service_date = public.shop_today() and status in ('waiting', 'called', 'serving', 'skipped')
+          order by queued_at, number`,
+      ),
+    })),
   ]);
-  if (today.error) throw new Error(today.error.message);
-  if (shop.error) throw new Error(shop.error.message);
-
-  const { data, error } = await client
-    .from("tickets")
-    .select(
-      "id, number, status, customer_name, phone, note, service_name, duration_min, preferred_barber_id, barber_id, called_at",
-    )
-    .eq("service_date", today.data)
-    .in("status", ["waiting", "called", "serving", "skipped"])
-    .order("queued_at")
-    .order("number");
-  if (error) throw new Error(error.message);
+  // Dinonaktifkan di antara dua bacaan: RLS sudah menyembunyikan semuanya.
+  if (shop.length === 0) throw new Error("Akses staf sudah dicabut.");
 
   return {
     barbers: snapshot.barbers,
     services: snapshot.services,
-    graceMinutes: shop.data.grace_minutes,
+    graceMinutes: shop[0].grace_minutes,
     serverTime: snapshot.serverTime,
-    tickets: data.map((t) => ({
+    pollMs: snapshot.pollMs,
+    tickets: tickets.map((t) => ({
       id: t.id,
       number: t.number,
       status: t.status,
