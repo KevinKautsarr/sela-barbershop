@@ -186,3 +186,24 @@ test("ketukan sebelum JavaScript dimuat tetap memberi nomor, tanpa data di URL",
   await page.waitForURL(/\/t\/[0-9a-f-]{36}$/, { waitUntil: "commit" });
   expect((await tickets())[0]).toMatchObject({ customer_name: "Sari", preferred_barber_id: ids.bayu, phone: "6281234567890" });
 });
+
+test("kesalahan pilihan kapster dibawa ke hadapan pelanggan", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.goto("/antre");
+  await expect(page.getByText("Langsung")).toBeVisible();
+  await page.getByRole("radio", { name: /^Bayu/ }).check();
+  await page.getByLabel("Nama panggilan").fill("Sari");
+  must(await admin.from("barbers").update({ status: "break" }).eq("id", ids.bayu).select());
+  await expect(page.getByRole("radio", { name: /^Bayu/ })).toBeDisabled();
+  await page.getByRole("button", { name: "Ambil nomor" }).click();
+  await expect(page.getByRole("group", { name: "Kapster" })).toBeFocused();
+  await expect(page.getByRole("alert").filter({ hasText: "Kapster ini sedang tidak menerima pelanggan" })).toBeInViewport({ ratio: 1 });
+});
+
+test("nama tak terlihat ditunjuk di isiannya", async ({ page }) => {
+  await page.goto("/antre");
+  await page.getByLabel("Nama panggilan").fill("\u200b");
+  await page.getByRole("button", { name: "Ambil nomor" }).click();
+  await expect(page.getByText("Isi nama panggilan, maksimal 40 karakter.")).toBeVisible();
+  await expect(page.getByLabel("Nama panggilan")).toBeFocused();
+});

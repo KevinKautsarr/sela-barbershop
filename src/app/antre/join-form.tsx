@@ -24,7 +24,7 @@ export function JoinForm({ data, onSend }: { data: QueueSnapshot; onSend: () => 
 
   useEffect(() => {
     if (state.fieldErrors?.phone || state.fieldErrors?.note) details.current?.setAttribute("open", "");
-    form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+    form.current?.querySelector<HTMLElement>("[data-invalid], [aria-invalid=true]")?.focus();
   }, [state]);
 
   function submit(event: React.SubmitEvent<HTMLFormElement>) {

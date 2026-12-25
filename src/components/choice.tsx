@@ -3,14 +3,19 @@ import { useId, type ReactNode } from "react";
 export function ChoiceGroup({ legend, error, children }: { legend: string; error?: string; children: ReactNode }) {
   const errorId = useId();
   return (
-    <fieldset aria-describedby={error ? errorId : undefined}>
+    <fieldset
+      aria-describedby={error ? errorId : undefined}
+      data-invalid={error ? true : undefined}
+      tabIndex={error ? -1 : undefined}
+      className="scroll-mt-4 rounded-panel"
+    >
       <legend className="mb-2 text-lg font-semibold">{legend}</legend>
-      <div className="divide-y divide-tinta/12 overflow-hidden rounded-panel border border-tepi bg-garis">{children}</div>
       {error && (
-        <p id={errorId} className="mt-2 text-sm font-semibold text-merah">
+        <p id={errorId} role="alert" className="mb-2 text-sm font-semibold text-merah">
           {error}
         </p>
       )}
+      <div className="divide-y divide-tinta/12 overflow-hidden rounded-panel border border-tepi bg-garis">{children}</div>
     </fieldset>
   );
 }
