@@ -49,8 +49,6 @@ test("LiveBadge menyebut kapan data terakhir saat putus", () => {
   const serverTime = "2026-12-24T07:32:00Z";
   const { rerender } = render(<LiveBadge state="live" serverTime={serverTime} />);
   expect(screen.getByText("Langsung")).toBeInTheDocument();
-  rerender(<LiveBadge state="polling" serverTime={serverTime} />);
-  expect(screen.getByText("Menyambung")).toBeInTheDocument();
   rerender(<LiveBadge state="offline" serverTime={serverTime} />);
   expect(screen.getByText("Belum tersambung. Data terakhir pukul 14.32.")).toBeInTheDocument();
 });

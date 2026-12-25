@@ -31,6 +31,8 @@ export type QueueSnapshot = {
   nextNumbers: number[];
   anyWait: WaitRange | null;
   serverTime: string;
+  /** Jeda sebelum layar mengambil data lagi; panjang saat toko tutup supaya database bisa tidur. */
+  pollMs: number;
 };
 
 export type TicketView = {
@@ -45,6 +47,7 @@ export type TicketView = {
   ahead: number | null;
   wait: WaitRange | null;
   serverTime: string;
+  pollMs: number;
 };
 
 /** Hasil aksi sekali tekan. */

@@ -10,6 +10,7 @@ const view = (over: Partial<TicketView>): TicketView => ({
   priceIdr: 45000,
   preferredBarberName: null,
   preferredUnavailable: false,
+  pollMs: 5000,
   barber: null,
   ahead: 2,
   wait: { low: 20, high: 40 },

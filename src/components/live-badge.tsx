@@ -7,7 +7,6 @@ type Props = { state: LiveState; serverTime: string; size?: "hp" | "tv" };
 export function LiveBadge({ state, serverTime, size = "hp" }: Props) {
   const text = {
     live: "Langsung",
-    polling: "Menyambung",
     offline: `Belum tersambung. Data terakhir pukul ${formatClock(serverTime)}.`,
   }[state];
   return (

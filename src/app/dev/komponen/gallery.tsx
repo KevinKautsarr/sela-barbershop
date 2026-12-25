@@ -25,7 +25,6 @@ export function Gallery() {
           </Button>
         </div>
         <LiveBadge state="live" serverTime={time} />
-        <LiveBadge state="polling" serverTime={time} />
         <LiveBadge state="offline" serverTime={time} />
       </section>
       <section className="grid max-w-xl gap-6 p-6">
