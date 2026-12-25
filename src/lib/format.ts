@@ -24,6 +24,16 @@ export function formatWait(range: { low: number; high: number } | null): string 
   return `${range.low}–${range.high} menit`;
 }
 
+const FIVE_MINUTES = 5 * 60_000;
+
+/** Jam giliran untuk orang yang sedang pergi. Dibulatkan 5 menit keluar rentang karena ini perkiraan. */
+export function formatTurnTime(serverTime: string, wait: { low: number; high: number }): string {
+  const at = (minutes: number, round: (n: number) => number) =>
+    formatClock(new Date(round((Date.parse(serverTime) + minutes * 60_000) / FIVE_MINUTES) * FIVE_MINUTES).toISOString());
+  const latest = at(wait.high, Math.ceil);
+  return wait.low === 0 ? `sebelum pukul ${latest}` : `sekitar pukul ${at(wait.low, Math.floor)}–${latest}`;
+}
+
 /** Menerima "45000", "45.000", atau "Rp45.000"; selain itu null. */
 export function parseIdr(text: string): number | null {
   const digits = text.trim().replace(/^rp\s*/i, "");

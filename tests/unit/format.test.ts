@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatClock, formatIdr, formatWait, parseIdr } from "@/lib/format";
+import { formatClock, formatIdr, formatTurnTime, formatWait, parseIdr } from "@/lib/format";
 
 test("rupiah memakai titik ribuan tanpa spasi dan desimal", () => {
   expect(formatIdr(45000)).toBe("Rp45.000");
@@ -32,4 +32,16 @@ test.each([
   ["99999999999999999999", null],
 ])("parseIdr %s", (text, expected) => {
   expect(parseIdr(text)).toBe(expected);
+});
+
+test.each([
+  // Dibulatkan ke 5 menit keluar rentang, supaya tidak terkesan lebih pasti dari kenyataannya.
+  [{ low: 30, high: 50 }, "sekitar pukul 13.10–13.35"],
+  [{ low: 0, high: 15 }, "sebelum pukul 13.00"],
+])("jam giliran dari pukul 12.44 untuk %o", (wait, expected) => {
+  expect(formatTurnTime("2026-12-25T05:44:00.000Z", wait)).toBe(expected);
+});
+
+test("jam giliran melewati tengah malam", () => {
+  expect(formatTurnTime("2026-12-25T16:50:00.000Z", { low: 5, high: 20 })).toBe("sekitar pukul 23.55–00.10");
 });

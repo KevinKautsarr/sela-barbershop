@@ -5,10 +5,11 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Button, buttonClass } from "@/components/button";
 import { Court, CourtPage, type CourtTone } from "@/components/court";
 import { FlipNumber } from "@/components/flip-number";
+import { CallIcon, CheckIcon } from "@/components/icons";
 import { LiveBadge } from "@/components/live-badge";
 import { StatusPill } from "@/components/status-pill";
 import { createChime, type Chime } from "@/lib/alert";
-import { formatIdr, formatWait } from "@/lib/format";
+import { formatIdr, formatTurnTime, formatWait } from "@/lib/format";
 import { useLive } from "@/lib/live/use-live";
 import { queueErrorMessage } from "@/lib/queue/errors";
 import { ticketHeadline } from "@/lib/queue/headline";
@@ -66,9 +67,10 @@ export function TicketLive({ token, initial }: { token: string; initial: TicketV
       court={
         <Court
           tone={tones[data.status]}
+          tall={data.status === "called"}
           badge={active && <LiveBadge state={state} serverTime={data.serverTime} />}
         >
-          <p className="text-xl font-semibold">Nomor {data.number}</p>
+          <p className="angka text-2xl leading-none">Nomor {data.number}</p>
           {counting ? (
             <h1 aria-label={headline} className="mt-4 text-2xl font-semibold">
               <FlipNumber value={data.ahead!} label="orang lagi sebelum kamu" />
@@ -77,12 +79,18 @@ export function TicketLive({ token, initial }: { token: string; initial: TicketV
               </span>
             </h1>
           ) : (
-            <h1 className="angka mt-3 max-w-[16ch] text-3xl leading-tight">{headline}</h1>
+            <h1
+              className={`angka mt-4 max-w-[14ch] leading-[1.05] tracking-[-0.01em] ${data.status === "called" ? "text-[clamp(2.5rem,12vw,4.5rem)]" : "text-3xl lg:text-[3.5rem]"}`}
+            >
+              {/* "Kursi 3" tidak boleh terpisah baris. */}
+              {headline.replace(/Kursi (\d)/, "Kursi\u00a0$1")}
+            </h1>
           )}
           {data.status === "waiting" && data.wait && (
-            <p className="mt-3 text-lg">
-              {data.wait.low === 0 ? formatWait(data.wait) : `Kira-kira ${formatWait(data.wait)}`}
-            </p>
+            <div className="mt-3 text-lg tabular-nums">
+              <p>{data.wait.low === 0 ? formatWait(data.wait) : `Kira-kira ${formatWait(data.wait)}`}</p>
+              <p className="font-semibold">Giliranmu {formatTurnTime(data.serverTime, data.wait)}</p>
+            </div>
           )}
           <p className="sr-only" aria-live={data.status === "called" ? "assertive" : "polite"}>
             {headline}
@@ -100,6 +108,25 @@ export function TicketLive({ token, initial }: { token: string; initial: TicketV
           </section>
         )}
 
+        {data.status === "waiting" && (
+          <section className="grid gap-3">
+            <p>Biarkan halaman ini terbuka supaya kamu tahu saat dipanggil. Kalau ditutup, tidak ada pemberitahuan.</p>
+            {armed ? (
+              <p role="status" className="flex min-h-12 items-center gap-2 font-semibold text-lapangan">
+                <CheckIcon />
+                Bunyi menyala
+              </p>
+            ) : (
+              <Button
+                onClick={() => void chime.arm().then(() => setArmed(true), () => setError("Bunyi tidak bisa dinyalakan di browser ini."))}
+              >
+                <CallIcon />
+                Nyalakan bunyi
+              </Button>
+            )}
+          </section>
+        )}
+
         <dl className="divide-y divide-tinta/12 border-y border-tinta/12">
           <Row label="Nama">{data.customerName}</Row>
           <Row label="Layanan">{data.serviceName}</Row>
@@ -109,19 +136,6 @@ export function TicketLive({ token, initial }: { token: string; initial: TicketV
             <StatusPill status={data.status} />
           </Row>
         </dl>
-
-        {data.status === "waiting" && (
-          <section className="grid gap-3">
-            <p>Biarkan halaman ini terbuka supaya kamu tahu saat dipanggil. Kalau ditutup, tidak ada pemberitahuan.</p>
-            <Button
-              variant="garis"
-              disabled={armed}
-              onClick={() => void chime.arm().then(() => setArmed(true), () => setError("Bunyi tidak bisa dinyalakan di browser ini."))}
-            >
-              {armed ? "Bunyi menyala" : "Nyalakan bunyi"}
-            </Button>
-          </section>
-        )}
 
         {error && (
           <p role="alert" className="font-semibold text-merah">
