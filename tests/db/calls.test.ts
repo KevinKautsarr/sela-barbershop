@@ -1,15 +1,15 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, test } from "vitest";
 import { admin, daysAgo, ids, must, reload, resetDb, signInAs, taken, type Ticket } from "./helpers";
+import type { Client } from "./client";
 
 beforeEach(() => resetDb());
 
-async function call(client: SupabaseClient, barberId: string) {
+async function call(client: Client, barberId: string) {
   const { data, error } = await client.rpc("call_next", { p_barber_id: barberId });
   return { ticket: (data as Ticket[] | null)?.[0] ?? null, error: error?.message ?? null };
 }
 
-async function move(client: SupabaseClient, id: string, action: string) {
+async function move(client: Client, id: string, action: string) {
   const { error } = await client.rpc("transition_ticket", { p_ticket_id: id, p_action: action });
   return error?.message ?? null;
 }

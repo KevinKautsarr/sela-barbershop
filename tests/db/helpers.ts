@@ -1,16 +1,15 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createDb } from "../../src/lib/db/core";
 import { assertLocal, loadLocalEnv } from "../../scripts/local-env";
+import { client, staffClient, type Client } from "./client";
 
 loadLocalEnv();
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const publishable = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
 // resetDb() mengosongkan tabel, jadi jangan pernah jalan di luar mesin lokal.
-assertLocal(url);
+export const db = createDb(assertLocal(process.env.DATABASE_URL));
 
-const options = { auth: { persistSession: false, autoRefreshToken: false } };
-
-export const admin = createClient(url, process.env.SUPABASE_SECRET_KEY!, options);
-export const anon = createClient(url, publishable, options);
+/** Seperti server: melewati RLS. */
+export const admin = client(db.query);
+/** Role staf tanpa identitas: yang tersisa jika sesinya tidak ada. */
+export const nobody = staffClient(db, null);
 
 export const ids = {
   potong: "10000000-0000-4000-8000-000000000001",
@@ -23,26 +22,22 @@ export const ids = {
 } as const;
 
 export type StaffLogin = "owner" | "kasir" | "rian" | "bayu" | "dimas";
-const sessions = new Map<StaffLogin, Promise<SupabaseClient>>();
+const clients = new Map<StaffLogin, Promise<Client>>();
 
-export function signInAs(login: StaffLogin): Promise<SupabaseClient> {
-  let session = sessions.get(login);
-  if (!session) {
-    session = (async () => {
-      const client = createClient(url, publishable, options);
-      const { error } = await client.auth.signInWithPassword({
-        email: `${login}@sela.test`,
-        password: process.env.SEED_STAFF_PASSWORD!,
-      });
-      if (error) throw new Error(`Login ${login} gagal: ${error.message}. Jalankan npm run db:reset.`);
-      return client;
+/** Tanpa lewat form login; itu diuji sendiri. */
+export function signInAs(login: StaffLogin): Promise<Client> {
+  let found = clients.get(login);
+  if (!found) {
+    found = (async () => {
+      const { id } = must(await admin.from("auth_user").select("id").eq("email", `${login}@sela.test`).single());
+      return staffClient(db, id);
     })();
-    sessions.set(login, session);
+    clients.set(login, found);
   }
-  return session;
+  return found;
 }
 
-/** Lempar error Supabase supaya tes gagal di tempat yang benar. */
+/** Lempar error database supaya tes gagal di tempat yang benar. */
 export function must<T>(result: { data: T; error: { message: string } | null }): NonNullable<T> {
   if (result.error) throw new Error(result.error.message);
   return result.data as NonNullable<T>;
@@ -51,11 +46,12 @@ export function must<T>(result: { data: T; error: { message: string } | null }):
 export async function resetDb(shop: Record<string, unknown> = {}) {
   must(await admin.from("tickets").delete().gte("number", 0).select("id"));
   must(await admin.from("daily_counters").delete().gte("last_number", 0).select());
+  must(await admin.from("login_attempts").delete());
   // Baris tambahan dari tes sebelumnya; data contoh memakai id tetap.
-  const barbers = `(${ids.rian},${ids.bayu},${ids.dimas})`;
-  const services = `(${ids.potong},${ids.potongCuci},${ids.cukurJenggot},${ids.potongJenggot})`;
-  must(await admin.from("barbers").delete().not("id", "in", barbers).select("id"));
-  must(await admin.from("services").delete().not("id", "in", services).select("id"));
+  const barbers = [ids.rian, ids.bayu, ids.dimas];
+  const services = [ids.potong, ids.potongCuci, ids.cukurJenggot, ids.potongJenggot];
+  must(await admin.from("barbers").delete().notIn("id", barbers).select("id"));
+  must(await admin.from("services").delete().notIn("id", services).select("id"));
   must(await admin.from("barbers").update({ status: "available", is_active: true, commission_pct: 40 }).gte("chair_no", 0).select("id"));
   must(await admin.from("services").update({ is_active: true }).gte("sort", 0).select("id"));
   must(await admin.from("services").update({ price_idr: 45000, duration_min: 30 }).eq("id", ids.potong).select("id"));
@@ -94,8 +90,8 @@ type TakeInput = {
   note?: string | null;
 };
 
-export function take(input: TakeInput = {}, client: SupabaseClient = admin) {
-  return client
+export function take(input: TakeInput = {}, as: Client = admin) {
+  return as
     .rpc("take_ticket", {
       p_name: input.name ?? "Budi",
       p_service_id: input.service ?? ids.potong,

@@ -1,0 +1,17 @@
+# PostgreSQL lokal untuk pengembangan dan tes. Versi mayornya disamakan dengan projek Neon.
+name: sela-barbershop-pg
+services:
+  db:
+    image: postgres:18-alpine
+    ports:
+      - "127.0.0.1:54329:5432"
+    environment:
+      POSTGRES_PASSWORD: sela-lokal
+    volumes:
+      - ./db/init-local.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # Lewat TCP: server sementara saat inisialisasi hanya mendengarkan soket.
+      test: pg_isready -h 127.0.0.1 -U sela -d sela
+      interval: 1s
+      timeout: 3s
+      retries: 60

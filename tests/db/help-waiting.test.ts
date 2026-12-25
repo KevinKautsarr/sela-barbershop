@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "vitest";
-import { anon, ids, must, reload, resetDb, signInAs, take, taken } from "./helpers";
+import { nobody, ids, must, reload, resetDb, signInAs, take, taken } from "./helpers";
 
 beforeEach(() => resetDb());
 
@@ -30,7 +30,7 @@ test.each(["release", "cancel"])("%s ditolak setelah dipanggil", async (action) 
 
 test("fungsi yang diperbarui tetap tertutup untuk umum", async () => {
   const id = crypto.randomUUID();
-  expect((await take({}, anon)).code).toBe("42501");
+  expect((await take({}, nobody)).code).toBe("42501");
   expect((await take({}, await signInAs("kasir"))).code).toBe("42501");
-  expect((await anon.rpc("transition_ticket", { p_ticket_id: id, p_action: "cancel" })).error?.code).toBe("42501");
+  expect((await nobody.rpc("transition_ticket", { p_ticket_id: id, p_action: "cancel" })).error?.message).toBe("NOT_STAFF");
 });

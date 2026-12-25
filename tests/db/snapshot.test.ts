@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { getQueueSnapshot, getTicketView } from "@/lib/queue/snapshot";
-import { admin, anon, ids, must, resetDb, signInAs, take, taken } from "./helpers";
+import { admin, ids, must, resetDb, signInAs, taken } from "./helpers";
 
 beforeEach(() => resetDb());
 
@@ -110,31 +110,14 @@ describe("getTicketView", () => {
   });
 });
 
-test("perubahan nomor mengirim sinyal tanpa data", async () => {
-  const messages: unknown[] = [];
-  let received!: () => void;
-  const signal = new Promise<void>((resolve) => (received = resolve));
-  const channel = anon.channel("queue").on("broadcast", { event: "changed" }, (message) => {
-    messages.push(message.payload);
-    received();
-  });
-  await new Promise<void>((resolve, reject) =>
-    channel.subscribe((status, error) => {
-      if (status === "SUBSCRIBED") resolve();
-      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") reject(error ?? new Error(status));
-    }),
-  );
-  try {
-    // Setelah db reset, sinyal pertama bisa hilang selagi Realtime menyiapkan alirannya.
-    for (let i = 0; i < 10 && messages.length === 0; i++) {
-      expect((await take({ name: "Budi Rahasia" })).error).toBeNull();
-      await Promise.race([signal, new Promise((resolve) => setTimeout(resolve, 1000))]);
-    }
-    expect(messages.length).toBeGreaterThan(0);
-    expect(JSON.stringify(messages)).not.toContain("Budi");
-  } finally {
-    await anon.removeChannel(channel);
-  }
+test("layar melambat hanya saat toko tutup dan tidak ada nomor aktif", async () => {
+  expect((await getQueueSnapshot()).pollMs).toBe(5_000);
+  // Rentang satu detik di tengah malam: sekarang pasti di luar jam buka.
+  await resetDb({ open_time: "00:00:00", close_time: "00:00:01" });
+  expect((await getQueueSnapshot()).pollMs).toBe(600_000);
+  const mine = await taken({ source: "staff", device: null });
+  expect((await getQueueSnapshot()).pollMs).toBe(5_000);
+  expect((await getTicketView(mine.token))?.pollMs).toBe(5_000);
 });
 
 test("waktu data dicatat sebelum membaca, supaya jawaban lambat tidak dianggap terbaru", async () => {

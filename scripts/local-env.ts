@@ -1,47 +1,44 @@
-import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const FILE = ".env.local";
+// next dev membaca file ini lebih dulu daripada .env.local, yang berisi alamat Neon.
+const LOCAL = ".env.development.local";
+const NEON = ".env.local";
 
 export function loadLocalEnv() {
-  if (existsSync(FILE)) process.loadEnvFile(FILE);
+  if (existsSync(LOCAL)) process.loadEnvFile(LOCAL);
 }
 
-export function assertLocal(url: string | undefined) {
+/** Hanya untuk perintah yang memang ditujukan ke Neon. */
+export function loadNeonEnv() {
+  if (existsSync(NEON)) process.loadEnvFile(NEON);
+}
+
+export function assertLocal(url: string | undefined): string {
   const host = url ? new URL(url).hostname : "";
-  if (host !== "127.0.0.1" && host !== "localhost") {
-    throw new Error(`Hanya boleh dijalankan pada Supabase lokal, bukan "${host}".`);
+  if (!url || (host !== "127.0.0.1" && host !== "localhost")) {
+    throw new Error(`Hanya boleh dijalankan pada database lokal, bukan "${host}". Sudah menjalankan npm run setup:env?`);
   }
+  return url;
 }
 
-/** Menulis .env.local dari Supabase lokal yang sedang berjalan. */
 function write() {
-  if (existsSync(FILE)) {
-    console.log(`${FILE} sudah ada, tidak diubah.`);
+  if (existsSync(LOCAL)) {
+    console.log(`${LOCAL} sudah ada, tidak diubah.`);
     return;
   }
-  const out = execFileSync(process.execPath, ["node_modules/supabase/dist/supabase.js", "status", "-o", "env"], {
-    encoding: "utf8",
-  });
-  const get = (key: string) => {
-    const value = out.match(new RegExp(`^${key}="?([^"\\r\\n]+)`, "m"))?.[1];
-    if (!value) throw new Error(`${key} tidak ada di "supabase status". Sudah menjalankan npx supabase start?`);
-    return value;
-  };
   writeFileSync(
-    FILE,
+    LOCAL,
     [
-      `NEXT_PUBLIC_SUPABASE_URL=${get("API_URL")}`,
-      `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${get("PUBLISHABLE_KEY")}`,
-      `SUPABASE_SECRET_KEY=${get("SECRET_KEY")}`,
+      "DATABASE_URL=postgres://sela:sela-lokal@127.0.0.1:54329/sela",
+      `BETTER_AUTH_SECRET=${randomBytes(32).toString("base64url")}`,
       "NEXT_PUBLIC_SITE_URL=http://localhost:3000",
       `SEED_STAFF_PASSWORD=${randomBytes(18).toString("base64url")}`,
       "",
     ].join("\n"),
   );
-  console.log(`${FILE} dibuat.`);
+  console.log(`${LOCAL} dibuat.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) write();

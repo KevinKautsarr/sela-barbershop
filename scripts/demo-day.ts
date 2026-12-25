@@ -1,27 +1,20 @@
-import { createClient } from "@supabase/supabase-js";
+import { createDb } from "../src/lib/db/core";
 import { assertLocal, loadLocalEnv } from "./local-env";
 
 // Mengisi antrean lokal seperti siang hari yang ramai. Menghapus nomor yang ada.
 loadLocalEnv();
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-assertLocal(url);
-const db = createClient(url!, process.env.SUPABASE_SECRET_KEY!, {
-  auth: { persistSession: false, autoRefreshToken: false },
-});
+const { pool, query } = createDb(assertLocal(process.env.DATABASE_URL));
 
-function must<T>({ data, error }: { data: T; error: { message: string } | null }): NonNullable<T> {
-  if (error) throw new Error(error.message);
-  return data as NonNullable<T>;
-}
+await query("delete from public.tickets");
+await query("delete from public.daily_counters");
+await query("update public.shop_settings set is_open = true, open_time = '10:00', close_time = '21:00' where id = 1");
+await query("update public.barbers set status = 'available' where is_active");
 
-must(await db.from("tickets").delete().gte("number", 0).select("id"));
-must(await db.from("daily_counters").delete().gte("last_number", 0).select());
-must(await db.from("shop_settings").update({ is_open: true, open_time: "10:00", close_time: "21:00" }).eq("id", 1).select());
-must(await db.from("barbers").update({ status: "available" }).eq("is_active", true).select());
-
-const today: string = must(await db.rpc("shop_today"));
-const services = must(await db.from("services").select("id, name, duration_min, price_idr").eq("is_active", true).order("sort"));
-const barbers = must(await db.from("barbers").select("id, name").eq("is_active", true).order("chair_no"));
+const [{ today }] = await query<{ today: string }>("select public.shop_today() as today");
+const services = await query<{ id: string; name: string; duration_min: number; price_idr: number }>(
+  "select id, name, duration_min, price_idr from public.services where is_active order by sort",
+);
+const barbers = await query<{ id: string }>("select id from public.barbers where is_active order by chair_no");
 if (services.length < 4 || barbers.length < 3) throw new Error("Data contoh tidak lengkap. Jalankan npm run db:reset.");
 
 const now = Date.now();
@@ -41,12 +34,8 @@ const lines: Line[] = [
   { name: "Andi", service: 0, status: "waiting", since: 3 },
 ];
 
-must(await db.from("daily_counters").insert({ service_date: today, last_number: lines.length }).select());
-const tickets = must(
-  await db
-    .from("tickets")
-    .insert(
-      lines.map((line, i) => {
+await query("insert into public.daily_counters (service_date, last_number) values ($1, $2)", [today, lines.length]);
+const rows = lines.map((line, i) => {
         const service = services[line.service];
         const held = line.barber !== undefined;
         return {
@@ -67,10 +56,15 @@ const tickets = must(
           called_at: line.status === "waiting" ? null : ago(line.status === "called" ? 1 : 16),
           started_at: line.status === "serving" ? ago(14) : null,
         };
-      }),
-    )
-    .select("number, status, customer_name, token"),
+      });
+const columns = Object.keys(rows[0]).join(", ");
+const tickets = await query<{ number: number; status: string; customer_name: string; token: string }>(
+  `insert into public.tickets (${columns})
+   select ${columns} from jsonb_populate_recordset(null::public.tickets, $1::jsonb)
+   returning number, status, customer_name, token`,
+  [JSON.stringify(rows)],
 );
+await pool.end();
 
 const site = process.env.NEXT_PUBLIC_SITE_URL;
 for (const t of tickets) console.log(`${String(t.number).padStart(3)}  ${t.status.padEnd(8)} ${t.customer_name.padEnd(7)} ${site}/t/${t.token}`);

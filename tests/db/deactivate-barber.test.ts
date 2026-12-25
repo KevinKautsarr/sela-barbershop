@@ -10,7 +10,7 @@ const call = async () => (await signInAs("rian")).rpc("call_next", { p_barber_id
 test("kapster yang memegang pelanggan ditolak, dengan nomornya", async () => {
   await taken();
   must(await call());
-  expect(await deactivate()).toMatchObject({ message: "BARBER_HOLDING", details: "1" });
+  expect(await deactivate()).toMatchObject({ message: "BARBER_HOLDING", detail: "1" });
 });
 
 test("lupa menekan Selesai kemarin tidak menghalangi", async () => {
