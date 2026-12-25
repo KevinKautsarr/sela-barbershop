@@ -9,6 +9,8 @@ type ControlProps = {
 
 type Props = {
   label: string;
+  /** Label di layar lebar cukup dibaca pembaca layar, misalnya karena baris di atasnya sudah menampilkannya. */
+  labelHiddenOnWide?: boolean;
   hint?: string;
   error?: string;
   children: (props: ControlProps) => ReactNode;
@@ -17,13 +19,13 @@ type Props = {
 const control =
   "min-h-12 w-full rounded-kontrol border border-tepi bg-garis px-3.5 py-2.5 text-base text-tinta caret-lapangan placeholder:text-redup hover:border-tinta aria-invalid:border-merah aria-invalid:ring-1 aria-invalid:ring-merah";
 
-export function Field({ label, hint, error, children }: Props) {
+export function Field({ label, labelHiddenOnWide = false, hint, error, children }: Props) {
   const id = useId();
   const hintId = `${id}-petunjuk`;
   const errorId = `${id}-salah`;
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="font-semibold">
+      <label htmlFor={id} className={`font-semibold ${labelHiddenOnWide ? "md:sr-only" : ""}`}>
         {label}
       </label>
       {hint && (

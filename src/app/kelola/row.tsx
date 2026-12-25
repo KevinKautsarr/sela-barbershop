@@ -14,9 +14,11 @@ type Props = {
   submitLabel: string;
   /** Baris baru belum punya status aktif. */
   isNew?: boolean;
+  /** Baris pertama menjadi kepala tabel; baris setelahnya tidak mengulang label di layar lebar. */
+  first?: boolean;
 };
 
-export function EditableRow({ title, columns, values: saved, action, submitLabel, isNew = false }: Props) {
+export function EditableRow({ title, columns, values: saved, action, submitLabel, isNew = false, first = isNew }: Props) {
   const { form, values, errors, state, pending, dirty, set, submit } = useEditor(saved, action);
   return (
     <form
@@ -24,11 +26,11 @@ export function EditableRow({ title, columns, values: saved, action, submitLabel
       onSubmit={submit}
       noValidate
       aria-label={title}
-      className="grid grid-cols-2 items-start gap-x-4 gap-y-3 py-5 md:flex"
+      className="grid grid-cols-2 items-start gap-x-4 gap-y-3 py-5 md:flex md:py-3"
     >
       {columns.map(({ name, label, suffix, numeric, width }) => (
         <div key={name} className={width}>
-          <Field label={label} error={errors[name]}>
+          <Field label={label} labelHiddenOnWide={!first} error={errors[name]}>
             {({ className, ...props }) => (
               <span className="relative block">
                 <input
@@ -49,7 +51,7 @@ export function EditableRow({ title, columns, values: saved, action, submitLabel
           </Field>
         </div>
       ))}
-      <div className="col-span-2 flex flex-wrap items-center gap-x-5 gap-y-2 md:pt-[1.875rem]">
+      <div className={`col-span-2 flex flex-wrap items-center gap-x-5 gap-y-2 ${first ? "md:pt-[1.875rem]" : ""}`}>
         {!isNew && (
           <label className="flex min-h-12 cursor-pointer items-center gap-2.5 font-semibold">
             <input

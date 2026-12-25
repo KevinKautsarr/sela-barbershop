@@ -27,9 +27,10 @@ export default async function Page() {
         Kapster baru mulai dengan status Pulang. Kasir atau pemilik bisa memanggil untuk kapster yang belum punya akun.
       </p>
       <div className="mt-4 divide-y divide-tinta/12 border-y border-tinta/12">
-        {data.map((b) => (
+        {data.map((b, i) => (
           <EditableRow
             key={b.id}
+            first={i === 0}
             title={b.name}
             columns={columns}
             values={{

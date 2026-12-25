@@ -29,9 +29,10 @@ export default async function Page() {
         pelanggan, riwayatnya tetap ada.
       </p>
       <div className="mt-4 divide-y divide-tinta/12 border-y border-tinta/12">
-        {data.map((s) => (
+        {data.map((s, i) => (
           <EditableRow
             key={s.id}
+            first={i === 0}
             title={s.name}
             columns={columns}
             values={{
