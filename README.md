@@ -27,20 +27,21 @@ Barbershop walk-in tidak memakai jam booking, jadi pelanggan harus duduk menungg
 flowchart LR
   A[HP pelanggan] & B[Panel kapster] -- Server Action --> N[Next.js]
   N -- fungsi SQL --> P[(Postgres)]
-  P -- sinyal 'changed' --> R[Supabase Realtime]
-  R -. tanpa data .-> A & B & T[Layar TV]
-  A & B & T -- ambil snapshot --> N
+  T[Layar TV] -- tiap 5 detik --> N
+  A & B -- tiap 5 detik --> N
 ```
 
 **Aturan antrean ada di Postgres.** Dua kapster yang menekan "Panggil" bersamaan tidak boleh mendapat orang yang sama, dan ketukan ganda tidak boleh membuat dua nomor. Fungsi SQL dengan penguncian baris (`for update skip locked`) dan indeks unik parsial menjaminnya, siapa pun yang memanggil.
 
-**Realtime hanya mengirim sinyal.** Kanalnya publik, jadi isinya kosong: setiap layar mengambil snapshot sendiri lewat API. Nama, nomor WhatsApp, dan catatan pelanggan tidak pernah lewat kanal itu atau tampil di TV. Kalau sambungan putus, layar beralih ke pengambilan berkala dan menuliskan umur datanya.
+**Setiap layar mengambil snapshot tiap 5 detik**, bukan lewat koneksi realtime. Database gratis di Neon tertidur setelah 5 menit sepi, jadi server menyuruh layar melambat ke 10 menit saat toko tutup dan tidak ada nomor aktif. Nama, nomor WhatsApp, dan catatan pelanggan tidak pernah ada di snapshot publik atau TV. Kalau sambungan putus, layar menuliskan umur datanya.
+
+**Aksi staf memakai role database yang lebih lemah.** Setiap aksi berjalan dalam satu transaksi dengan identitas staf itu, sehingga Row Level Security tetap memeriksa izinnya walau kode aplikasinya keliru.
 
 **Perkiraan tunggu adalah rentang**, dihitung dengan mensimulasikan kapster yang siap, durasi layanan, dan pilihan kapster.
 
 ## Teknologi
 
-Next.js 16, React 19, TypeScript, Tailwind CSS 4, Supabase (Postgres, Auth, Realtime), Zod, Vitest, Playwright, axe.
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, PostgreSQL (Neon), Better Auth, Zod, Vitest, Playwright, axe.
 
 ## Menjalankan di komputer sendiri
 
@@ -48,13 +49,13 @@ Butuh Node.js 22 ke atas dan Docker.
 
 ```bash
 npm ci
-npx supabase start
 npm run setup:env
-npm run seed:staff
+npm run db:up
+npm run db:reset
 npm run dev
 ```
 
-`setup:env` menulis `.env.local`, termasuk kata sandi acak untuk akun contoh (`SEED_STAFF_PASSWORD`). Akunnya: `owner`, `kasir`, `rian`, `bayu`, dan `dimas`, semuanya `@sela.test`.
+`setup:env` menulis `.env.development.local`, termasuk kata sandi acak untuk akun contoh (`SEED_STAFF_PASSWORD`). Akunnya: `owner`, `kasir`, `rian`, `bayu`, dan `dimas`, semuanya `@sela.test`.
 
 | Alamat | Untuk |
 |---|---|
@@ -65,6 +66,17 @@ npm run dev
 | `/kelola` | Pengaturan pemilik |
 
 `npm run demo:day` mengisi antrean lokal seperti hari yang ramai. Perintah ini menghapus nomor yang ada dan menolak database selain lokal.
+
+## Memakai Neon
+
+```bash
+neon link
+neon deploy                    # mengisi DATABASE_URL di .env.local
+npm run db:migrate -- --neon
+npm run seed:staff -- --neon   # butuh BETTER_AUTH_SECRET dan SEED_STAFF_PASSWORD di .env.local
+```
+
+`npm run dev` dan semua tes selalu memakai database Docker. Build produksi (`npm run build && npm start`) memakai alamat di `.env.local`.
 
 ## Tes
 
