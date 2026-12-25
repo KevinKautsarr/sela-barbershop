@@ -15,7 +15,7 @@ type Props = {
 export function FlipNumber({ value, label, minDigits = 2, size = "hp", tone = "hijau" }: Props) {
   const digits = [...String(value).padStart(minDigits, "0")];
   return (
-    <span className={size === "tv" ? "angka-tv" : "angka-hp"}>
+    <span className={size === "tv" ? "angka-tv" : "angka-hp"} data-panjang={digits.length > 2 || undefined}>
       <span className="sr-only">{`${value} ${label}`}</span>
       <span aria-hidden="true" className="papan" data-tone={tone}>
         {digits.map((digit, i) => (

@@ -85,7 +85,11 @@
     }
   }
   .angka-tv {
-    font-size: clamp(8rem, min(18vw, 34vh), 20rem);
+    font-size: clamp(8rem, min(22vw, 38vh), 28rem);
+  }
+  /* Tiga digit harus tetap muat di setengah layar TV. */
+  .angka-tv[data-panjang] {
+    font-size: clamp(8rem, min(17vw, 34vh), 22rem);
   }
 
   /* Ukuran isi poster mengikuti lebarnya, jadi pratinjau sama dengan hasil cetak. */

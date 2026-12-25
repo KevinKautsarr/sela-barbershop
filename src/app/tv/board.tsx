@@ -36,7 +36,7 @@ export function Board({ initial, qr }: { initial: QueueSnapshot; qr: string }) {
         <LiveBadge state={state} serverTime={data.serverTime} size="tv" />
         <div className="ml-auto flex items-center gap-8">
           {!armed && (
-            <Button variant="garis" onClick={() => void chime.arm().then(() => setArmed(true), () => {})}>
+            <Button variant="garis" size="lg" onClick={() => void chime.arm().then(() => setArmed(true), () => {})}>
               Nyalakan suara
             </Button>
           )}
@@ -96,16 +96,18 @@ export function Board({ initial, qr }: { initial: QueueSnapshot; qr: string }) {
 function Chair({ barber }: { barber: PublicBarber }) {
   const idle = barber.status === "break" ? "Istirahat" : barber.status === "off" ? "Tidak bertugas" : "Kosong";
   return (
-    <li className="flex min-h-0 items-center gap-[1.5vw] px-[3vw] text-[clamp(1.125rem,1.7vw,2.25rem)]">
-      <span className="w-[5em] shrink-0">Kursi {barber.chairNo}</span>
-      <span className="min-w-0 flex-1 truncate font-semibold">{barber.name}</span>
+    <li className="grid min-h-0 grid-cols-[4.5em_1fr_auto_6.5em] items-center gap-x-[1.25vw] px-[3vw] text-[clamp(1.125rem,1.8vw,2.375rem)]">
+      <span>Kursi {barber.chairNo}</span>
+      <span className="min-w-0 truncate font-semibold">{barber.name}</span>
       {barber.current ? (
         <>
-          <span className="angka text-[1.5em] leading-none">{barber.current.number}</span>
-          <StatusPill status={barber.current.status} size="tv" />
+          <span className="angka text-[2em] leading-none">{barber.current.number}</span>
+          <span>
+            <StatusPill status={barber.current.status} size="tv" />
+          </span>
         </>
       ) : (
-        <span>{idle}</span>
+        <span className="col-span-2 justify-self-end">{idle}</span>
       )}
     </li>
   );
