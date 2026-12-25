@@ -18,6 +18,7 @@ export function Board({ initial, qr }: { initial: QueueSnapshot; qr: string }) {
   const latest = latestCalled(data.barbers);
   const callKey = latest?.current?.calledAt ?? null;
   const announced = useRef(callKey);
+  const clock = useServerClock(data.serverTime);
   useWakeLock();
 
   useEffect(() => {
@@ -39,8 +40,8 @@ export function Board({ initial, qr }: { initial: QueueSnapshot; qr: string }) {
               Nyalakan suara
             </Button>
           )}
-          <span className="angka text-[clamp(1.5rem,2vw,2.5rem)]" suppressHydrationWarning>
-            {formatClock(data.serverTime)}
+          <span data-testid="jam" className="angka text-[clamp(1.5rem,2vw,2.5rem)]">
+            {formatClock(clock)}
           </span>
         </div>
       </header>
@@ -108,6 +109,17 @@ function Chair({ barber }: { barber: PublicBarber }) {
       )}
     </li>
   );
+}
+
+/** Jam dinding yang terus berjalan, dicocokkan ke jam server karena jam TV sering salah. */
+function useServerClock(serverTime: string) {
+  const [clock, setClock] = useState(serverTime);
+  useEffect(() => {
+    const offset = Date.parse(serverTime) - Date.now();
+    const timer = setInterval(() => setClock(new Date(Date.now() + offset).toISOString()), 1_000);
+    return () => clearInterval(timer);
+  }, [serverTime]);
+  return clock;
 }
 
 /** Menjaga TV tetap menyala jika browser mendukung. */

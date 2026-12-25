@@ -73,3 +73,14 @@ test("saat semua kapster istirahat, yang menunggu tetap tampil", async ({ page }
   await expect(page.getByText("Belum ada antrean")).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Berikutnya" }).getByRole("listitem")).toHaveText(["1", "2"]);
 });
+
+test("jam terus berjalan walau data berhenti datang", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/tv");
+  await expect(page.getByText("Langsung")).toBeVisible();
+  const clock = page.getByTestId("jam");
+  const before = await clock.textContent();
+  await page.route("**/api/queue", (route) => route.abort());
+  await page.clock.fastForward(3 * 60_000);
+  await expect(clock).not.toHaveText(before!);
+});
