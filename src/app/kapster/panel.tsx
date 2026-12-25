@@ -25,7 +25,8 @@ export function Panel({ initial, ownBarberId, role }: Props) {
   const current = data.tickets.find((t) => t.barberId === chosen && (t.status === "called" || t.status === "serving"));
   const waiting = data.tickets.filter((t) => t.status === "waiting");
   const skipped = data.tickets.filter((t) => t.status === "skipped");
-  const callable = waiting.some((t) => t.preferredBarberId === null || t.preferredBarberId === chosen);
+  // Aturan yang sama dengan call_next di database.
+  const next = waiting.find((t) => t.preferredBarberId === null || t.preferredBarberId === chosen);
 
   function run(action: () => Promise<ActionResult>) {
     setError(null);
@@ -78,8 +79,10 @@ export function Panel({ initial, ownBarberId, role }: Props) {
           <section aria-label="Pelanggan sekarang" className="rounded-panel border border-tepi bg-garis p-5">
             {current ? (
               <CurrentTicket ticket={current} />
+            ) : next ? (
+              <NextTicket ticket={next} />
             ) : (
-              <p className="py-6 text-lg text-redup">Kursi kosong.</p>
+              <p className="py-6 text-lg text-redup">Kursi kosong. Belum ada yang bisa dipanggil.</p>
             )}
           </section>
 
@@ -113,7 +116,7 @@ export function Panel({ initial, ownBarberId, role }: Props) {
               <Button
                 size="kapster"
                 pending={pending}
-                disabled={!barber || barber.status !== "available" || !callable}
+                disabled={!barber || barber.status !== "available" || !next}
                 onClick={() => run(() => callNextAction(chosen))}
               >
                 Panggil berikutnya
@@ -124,9 +127,10 @@ export function Panel({ initial, ownBarberId, role }: Props) {
 
         <div className="grid content-start gap-7 pb-10">
           <section aria-labelledby="menunggu">
-            <h2 id="menunggu" className="text-lg font-semibold">
-              Menunggu
-            </h2>
+            <div className="flex items-baseline justify-between gap-4 text-lg font-semibold">
+              <h2 id="menunggu">Menunggu</h2>
+              {waiting.length > 0 && <p className="tabular-nums">{waiting.length} orang</p>}
+            </div>
             {waiting.length === 0 ? (
               <p className="mt-2 text-redup">Belum ada yang menunggu. Nomor baru muncul di sini.</p>
             ) : (
@@ -208,6 +212,21 @@ function StatusSwitch({ barber, onChange }: { barber: PublicBarber; onChange: (s
         ))}
       </div>
     </fieldset>
+  );
+}
+
+function NextTicket({ ticket }: { ticket: StaffTicket }) {
+  return (
+    <div className="grid gap-2">
+      <p className="text-redup">Kursi kosong. Berikutnya:</p>
+      <div className="flex items-center gap-4">
+        <span className="angka text-3xl leading-none">{ticket.number}</span>
+        <p className="min-w-0">
+          <span className="block font-semibold wrap-anywhere">{ticket.customerName}</span>
+          <span className="block text-sm text-redup">{ticket.serviceName}</span>
+        </p>
+      </div>
+    </div>
   );
 }
 

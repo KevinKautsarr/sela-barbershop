@@ -198,3 +198,14 @@ test("tebakan kata sandi dibatasi, dan kata sandi benar pun ikut tertahan", asyn
   await send(process.env.SEED_STAFF_PASSWORD!);
   await expect(page.getByText("Terlalu banyak percobaan.")).toBeVisible();
 });
+
+test("kursi kosong menampilkan siapa yang akan dipanggil kursi itu", async ({ page }) => {
+  await taken({ barber: ids.bayu, name: "Sari" });
+  await taken({ name: "Tono" });
+  await login(page, "rian");
+  await expect(current(page)).toContainText("Tono");
+  await expect(current(page)).not.toContainText("Sari");
+  await page.getByRole("button", { name: "Panggil berikutnya" }).click();
+  await expect(page.getByRole("button", { name: "Mulai" })).toBeVisible();
+  await expect(current(page)).toContainText("Tono");
+});
