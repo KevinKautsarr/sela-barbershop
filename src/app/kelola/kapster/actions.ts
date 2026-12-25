@@ -23,15 +23,6 @@ export async function saveBarberAction(id: string | null, form: FormData): Promi
   let result;
   if (id) {
     const active = form.get("active") === "on";
-    if (!active) {
-      const held = await client
-        .from("tickets")
-        .select("number")
-        .eq("barber_id", id)
-        .in("status", ["called", "serving"])
-        .maybeSingle<{ number: number }>();
-      if (held.data) return { formError: `${row.name} masih memegang nomor ${held.data.number}. Selesaikan dulu.` };
-    }
     // Kapster yang diaktifkan lagi mulai dari Pulang, sampai ia sendiri siap.
     const change = active ? { ...row, is_active: true } : { ...row, is_active: false, status: "off" };
     result = await client.from("barbers").update(change).eq("id", id).select("id");
@@ -39,6 +30,9 @@ export async function saveBarberAction(id: string | null, form: FormData): Promi
     result = await client.from("barbers").insert(row).select("id");
   }
 
+  if (result.error?.message === "BARBER_HOLDING") {
+    return { formError: `${row.name} masih memegang nomor ${result.error.details}. Selesaikan dulu.` };
+  }
   if (result.error?.code === "23505") {
     const holder = await client
       .from("barbers")
