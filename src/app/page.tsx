@@ -6,7 +6,6 @@ import { getActiveTicketToken, getDeviceId } from "@/lib/device";
 import { getQueueSnapshot } from "@/lib/queue/snapshot";
 import type { QueueSnapshot } from "@/lib/queue/types";
 import { BarberList, ChairBoard, JoinButton, LiveQueue, QueueBadge, ServiceHint, ServiceList, WaitingBoard } from "./_landing/live-queue";
-import pergiDulu from "./_landing/foto/pergi-dulu.jpg";
 import toko from "./_landing/foto/toko.jpg";
 
 export const metadata: Metadata = { title: { absolute: "Sela Barbershop: potong rambut, tanpa nunggu di tempat" } };
@@ -142,22 +141,13 @@ function Steps() {
         </h2>
         <ol className="mt-9 grid grid-cols-1 md:grid-cols-[1fr_2fr_1fr]">
           {steps.map(({ title, text }, i) => (
-            <li key={title} className={`relative pb-8 pl-9 before:absolute before:top-1 before:bottom-0 before:left-[9px] before:w-0.5 before:translate-y-1 before:bg-lapangan last:pb-0 last:before:hidden md:border-t-2 md:border-lapangan md:pt-8 md:pr-8 md:pb-0 md:pl-0 md:before:hidden md:last:border-transparent ${i === 1 ? "pb-12" : ""}`}>
+            <li key={title} className={`relative pb-8 pl-9 before:absolute before:top-1 before:bottom-0 before:left-[9px] before:w-0.5 before:translate-y-1 before:bg-lapangan last:pb-0 last:before:hidden md:border-t-2 md:border-lapangan md:pt-8 md:pr-8 md:pb-0 md:pl-0 md:before:hidden md:last:border-transparent ${i === 1 ? "pb-24" : ""}`}>
               <span
                 aria-hidden="true"
                 className={`absolute top-1 left-0 size-5 rounded-full border-2 border-lapangan md:-top-[11px] ${i === 1 ? "bg-garis" : "bg-lapangan"}`}
               />
               <h3 className="text-xl font-semibold">{title}</h3>
               <p className="mt-2 max-w-[38ch] text-redup">{text}</p>
-              {i === 1 && (
-                <Image
-                  src={pergiDulu}
-                  alt="Kopi hitam dan pisang goreng di meja warung"
-                  sizes="(min-width: 72rem) 32rem, (min-width: 48rem) 45vw, 85vw"
-                  placeholder="blur"
-                  className="mt-5 aspect-video w-full rounded-kartu object-cover"
-                />
-              )}
             </li>
           ))}
         </ol>

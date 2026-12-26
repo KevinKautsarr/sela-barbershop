@@ -115,7 +115,7 @@ test("yang sudah punya nomor ditawari nomornya, bukan nomor baru", async ({ page
 test("semua foto termuat, punya keterangan, dan diakui sebagai ilustrasi", async ({ page }) => {
   await page.goto("/");
   const photos = page.getByRole("main").getByRole("img");
-  await expect(photos).toHaveCount(5);
+  await expect(photos).toHaveCount(4);
   for (const photo of await photos.all()) {
     await photo.scrollIntoViewIfNeeded();
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
