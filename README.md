@@ -2,7 +2,9 @@
 
 **Potong rambut, tanpa nunggu di tempat.** Pelanggan scan QR, ambil nomor, lalu pergi dulu. Posisi antrean bergerak langsung di HP mereka, di panel kapster, dan di layar TV toko.
 
-> Sela adalah barbershop fiktif untuk portofolio. Harga, nama, dan alamat adalah contoh.
+**[Coba langsung di sela-barbershop.vercel.app](https://sela-barbershop.vercel.app)**
+
+> Sela adalah barbershop fiktif untuk portofolio. Harga, nama, dan alamat adalah contoh, dan fotonya ilustrasi buatan AI.
 
 ![Halaman depan dengan jumlah orang yang menunggu](docs/images/landing.png)
 
@@ -12,12 +14,14 @@
 
 ![Layar TV ruang tunggu](docs/images/tv.png)
 
+![Daftar kapster dengan contoh potongannya](docs/images/kapster-landing.png)
+
 ## Masalah yang diselesaikan
 
 Barbershop walk-in tidak memakai jam booking, jadi pelanggan harus duduk menunggu supaya tidak kehilangan giliran. Sela mempertahankan cara walk-in, tetapi menghapus keharusan menunggu di tempat.
 
 - **Pelanggan** mengambil nomor tanpa akun, boleh memilih kapster, dan melihat perkiraan tunggu berupa rentang.
-- **Kapster** punya satu tombol besar: panggil, mulai, selesai. Yang belum datang bisa dilewati lalu dimasukkan lagi.
+- **Kapster** punya satu tombol besar: panggil, mulai, selesai. "Selesai" yang salah tekan bisa diurungkan selama dua menit. Yang belum datang bisa dilewati lalu dimasukkan lagi.
 - **Kasir** bisa mendaftarkan pelanggan yang tidak membawa HP.
 - **Pemilik** mengatur layanan, harga, kursi, jam buka, dan mencetak poster QR.
 
