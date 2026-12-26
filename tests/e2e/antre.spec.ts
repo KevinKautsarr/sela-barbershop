@@ -284,3 +284,10 @@ test("saat tutup tidak ada perkiraan dilayani", async ({ page }) => {
   await expect(page.getByText("Antrean sedang tutup", { exact: true })).toBeVisible();
   await expect(page.getByText(/Dilayani dalam/)).toHaveCount(0);
 });
+
+test("nama berhenti di 40 huruf, sama dengan aturan di database", async ({ page }) => {
+  await page.goto("/antre");
+  const name = page.getByLabel("Nama");
+  await name.pressSequentially("a".repeat(45));
+  await expect(name).toHaveValue("a".repeat(40));
+});

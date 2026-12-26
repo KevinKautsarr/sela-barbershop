@@ -55,7 +55,7 @@ export function WalkInForm({ services, barbers, onAdded }: Props) {
       {open ? (
         <form ref={form} onSubmit={submit} noValidate className="grid grid-cols-1 gap-4">
           <Field label="Nama pelanggan" error={state.fieldErrors?.name}>
-            {(props) => <input {...props} name="name" autoComplete="off" maxLength={60} autoFocus />}
+            {(props) => <input {...props} name="name" autoComplete="off" maxLength={40} autoFocus />}
           </Field>
           <Field label="Layanan" error={state.fieldErrors?.service}>
             {(props) => (

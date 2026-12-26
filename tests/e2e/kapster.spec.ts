@@ -223,3 +223,11 @@ test("selesai yang tertekan tidak sengaja bisa diurungkan", async ({ page }) => 
   await expect(page.getByText("Nomor 1 selesai.")).toHaveCount(0);
   expect((await reload(ticket.id)).status).toBe("serving");
 });
+
+test("nama pelanggan tanpa HP berhenti di 40 huruf", async ({ page }) => {
+  await login(page, "rian");
+  await page.getByRole("button", { name: "Tambah pelanggan" }).click();
+  const name = page.getByLabel("Nama");
+  await name.pressSequentially("a".repeat(45));
+  await expect(name).toHaveValue("a".repeat(40));
+});

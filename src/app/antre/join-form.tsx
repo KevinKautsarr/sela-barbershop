@@ -105,7 +105,7 @@ export function JoinForm({ data, wanted, onSend }: Props) {
 
       <div className="grid grid-cols-1 gap-4">
         <Field label="Nama panggilan" hint="Dipakai kapster saat memanggilmu." error={errors.name}>
-          {(props) => <input {...props} name="name" defaultValue={typed?.name} autoComplete="given-name" maxLength={60} enterKeyHint="done" />}
+          {(props) => <input {...props} name="name" defaultValue={typed?.name} autoComplete="given-name" maxLength={40} enterKeyHint="done" />}
         </Field>
         <details ref={details} open={Boolean(typed?.phone || typed?.note)} className="group">
           <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-lapangan underline decoration-2 underline-offset-4 hover:text-lapangan-tua">
