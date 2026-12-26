@@ -63,115 +63,117 @@ export function TicketLive({ token, initial }: { token: string; initial: TicketV
   const counting = data.status === "waiting" && data.ahead !== null && data.ahead > 0;
 
   return (
-    <CourtPage
-      court={
-        <Court
-          tone={tones[data.status]}
-          tall={data.status === "called"}
-          badge={active && <LiveBadge state={state} serverTime={data.serverTime} />}
-        >
-          <p className="angka text-2xl leading-none">Nomor {data.number}</p>
-          {counting ? (
-            <h1 aria-label={headline} className="mt-4 text-2xl font-semibold">
-              <FlipNumber value={data.ahead!} label="orang lagi sebelum kamu" />
-              <span aria-hidden="true" className="mt-4 block">
-                orang lagi sebelum kamu
-              </span>
-            </h1>
-          ) : (
-            <h1
-              className={`angka mt-4 max-w-[14ch] leading-[1.05] tracking-[-0.01em] ${data.status === "called" ? "text-[min(12vw,4.5rem)]" : "text-3xl lg:text-[3.5rem]"}`}
-            >
-              {/* "Kursi 3" tidak boleh terpisah baris. */}
-              {headline.replace(/Kursi (\d)/, "Kursi\u00a0$1")}
-            </h1>
-          )}
-          {data.status === "waiting" && data.wait && (
-            <div className="mt-3 text-lg tabular-nums">
-              <p>{data.wait.low === 0 ? formatWait(data.wait) : `Kira-kira ${formatWait(data.wait)}`}</p>
-              <p className="font-semibold">Giliranmu {formatTurnTime(data.serverTime, data.wait)}</p>
-            </div>
-          )}
-          {data.status === "waiting" && (
-            <p className="mt-3">
-              {data.shop.address}
-              <a
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${data.shop.name}, ${data.shop.address}`)}`}
-                target="_blank"
-                rel="noreferrer"
-                className="flex min-h-12 w-fit items-center font-semibold underline decoration-2 underline-offset-4"
-              >
-                Buka peta
-              </a>
-            </p>
-          )}
-          {data.holdUntil && (
-            <p className="mt-5 max-w-[32ch] text-lg font-semibold">
-              {data.serverTime < data.holdUntil
-                ? `Kamu ditunggu sampai sekitar pukul ${formatClock(data.holdUntil)}. Setelah itu nomormu bisa dilewati.`
-                : "Segera ke kursi. Nomormu bisa dilewati."}
-            </p>
-          )}
-          <p className="sr-only" aria-live={data.status === "called" ? "assertive" : "polite"}>
-            {headline}
-          </p>
-        </Court>
-      }
-    >
-      <main className="grid grid-cols-1 gap-6 py-7">
-        {data.preferredUnavailable && (
-          <section className="grid grid-cols-1 gap-3 rounded-panel border border-tepi bg-garis p-4">
-            <p>{data.preferredBarberName} sedang tidak menerima pelanggan. Mau pindah ke siapa saja?</p>
-            <Button pending={pending} onClick={() => run(releasePreferenceAction)}>
-              Pindah ke siapa saja
-            </Button>
-          </section>
-        )}
-
-        {data.status === "waiting" && (
-          <section className="grid grid-cols-1 gap-3">
-            <p>Biarkan halaman ini terbuka supaya kamu tahu saat dipanggil. Kalau ditutup, tidak ada pemberitahuan.</p>
-            {armed ? (
-              <p role="status" className="flex min-h-12 items-center gap-2 font-semibold text-lapangan">
-                <CheckIcon />
-                Bunyi menyala
-              </p>
+    <main>
+      <CourtPage
+        court={
+          <Court
+            tone={tones[data.status]}
+            tall={data.status === "called"}
+            badge={active && <LiveBadge state={state} serverTime={data.serverTime} />}
+          >
+            <p className="angka text-2xl leading-none">Nomor {data.number}</p>
+            {counting ? (
+              <h1 aria-label={headline} className="mt-4 text-2xl font-semibold">
+                <FlipNumber value={data.ahead!} label="orang lagi sebelum kamu" />
+                <span aria-hidden="true" className="mt-4 block">
+                  orang lagi sebelum kamu
+                </span>
+              </h1>
             ) : (
-              <Button
-                onClick={() => void chime.arm().then(() => setArmed(true), () => setError("Bunyi tidak bisa dinyalakan di browser ini."))}
+              <h1
+                className={`angka mt-4 max-w-[14ch] leading-[1.05] tracking-[-0.01em] ${data.status === "called" ? "text-[min(12vw,4.5rem)]" : "text-3xl lg:text-[3.5rem]"}`}
               >
-                <CallIcon />
-                Nyalakan bunyi
-              </Button>
+                {/* "Kursi 3" tidak boleh terpisah baris. */}
+                {headline.replace(/Kursi (\d)/, "Kursi\u00a0$1")}
+              </h1>
             )}
-          </section>
-        )}
+            {data.status === "waiting" && data.wait && (
+              <div className="mt-3 text-lg tabular-nums">
+                <p>{data.wait.low === 0 ? formatWait(data.wait) : `Kira-kira ${formatWait(data.wait)}`}</p>
+                <p className="font-semibold">Giliranmu {formatTurnTime(data.serverTime, data.wait)}</p>
+              </div>
+            )}
+            {data.status === "waiting" && (
+              <p className="mt-3">
+                {data.shop.address}
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${data.shop.name}, ${data.shop.address}`)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex min-h-12 w-fit items-center font-semibold underline decoration-2 underline-offset-4"
+                >
+                  Buka peta
+                </a>
+              </p>
+            )}
+            {data.holdUntil && (
+              <p className="mt-5 max-w-[32ch] text-lg font-semibold">
+                {data.serverTime < data.holdUntil
+                  ? `Kamu ditunggu sampai sekitar pukul ${formatClock(data.holdUntil)}. Setelah itu nomormu bisa dilewati.`
+                  : "Segera ke kursi. Nomormu bisa dilewati."}
+              </p>
+            )}
+            <p className="sr-only" aria-live={data.status === "called" ? "assertive" : "polite"}>
+              {headline}
+            </p>
+          </Court>
+        }
+      >
+        <div className="grid grid-cols-1 gap-6 py-7">
+          {data.preferredUnavailable && (
+            <section className="grid grid-cols-1 gap-3 rounded-panel border border-tepi bg-garis p-4">
+              <p>{data.preferredBarberName} sedang tidak menerima pelanggan. Mau pindah ke siapa saja?</p>
+              <Button pending={pending} onClick={() => run(releasePreferenceAction)}>
+                Pindah ke siapa saja
+              </Button>
+            </section>
+          )}
 
-        <dl className="divide-y divide-tinta/12 border-y border-tinta/12">
-          <Row label="Nama">{data.customerName}</Row>
-          <Row label="Layanan">{data.serviceName}</Row>
-          <Row label="Kapster">{data.barber?.name ?? data.preferredBarberName ?? "Siapa saja"}</Row>
-          <Row label="Harga">{formatIdr(data.priceIdr)}</Row>
-          <Row label="Status">
-            <StatusPill status={data.status} />
-          </Row>
-        </dl>
+          {data.status === "waiting" && (
+            <section className="grid grid-cols-1 gap-3">
+              <p>Biarkan halaman ini terbuka supaya kamu tahu saat dipanggil. Kalau ditutup, tidak ada pemberitahuan.</p>
+              {armed ? (
+                <p role="status" className="flex min-h-12 items-center gap-2 font-semibold text-lapangan">
+                  <CheckIcon />
+                  Bunyi menyala
+                </p>
+              ) : (
+                <Button
+                  onClick={() => void chime.arm().then(() => setArmed(true), () => setError("Bunyi tidak bisa dinyalakan di browser ini."))}
+                >
+                  <CallIcon />
+                  Nyalakan bunyi
+                </Button>
+              )}
+            </section>
+          )}
 
-        {error && (
-          <p role="alert" className="font-semibold text-merah">
-            {error}
-          </p>
-        )}
-        {(data.status === "waiting" || data.status === "called") && (
-          <Cancel pending={pending} onConfirm={() => run(cancelTicketAction)} />
-        )}
-        {finished(data.status) && (
-          <Link href="/antre" className={buttonClass({ size: "lg" })}>
-            Ambil nomor baru
-          </Link>
-        )}
-      </main>
-    </CourtPage>
+          <dl className="divide-y divide-tinta/12 border-y border-tinta/12">
+            <Row label="Nama">{data.customerName}</Row>
+            <Row label="Layanan">{data.serviceName}</Row>
+            <Row label="Kapster">{data.barber?.name ?? data.preferredBarberName ?? "Siapa saja"}</Row>
+            <Row label="Harga">{formatIdr(data.priceIdr)}</Row>
+            <Row label="Status">
+              <StatusPill status={data.status} />
+            </Row>
+          </dl>
+
+          {error && (
+            <p role="alert" className="font-semibold text-merah">
+              {error}
+            </p>
+          )}
+          {(data.status === "waiting" || data.status === "called") && (
+            <Cancel pending={pending} onConfirm={() => run(cancelTicketAction)} />
+          )}
+          {finished(data.status) && (
+            <Link href="/antre" className={buttonClass({ size: "lg" })}>
+              Ambil nomor baru
+            </Link>
+          )}
+        </div>
+      </CourtPage>
+    </main>
   );
 }
 

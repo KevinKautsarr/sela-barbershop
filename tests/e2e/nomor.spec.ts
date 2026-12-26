@@ -115,3 +115,8 @@ test("yang dipanggil tahu sampai kapan ditunggu", async ({ page }) => {
   must(await admin.from("tickets").update({ called_at: new Date(Date.now() - 9 * 60_000).toISOString() }).eq("id", mine.id).select());
   await expect(page.getByText("Segera ke kursi. Nomormu bisa dilewati.")).toBeVisible();
 });
+
+test("judul halaman nomor berada di isi utama", async ({ page }) => {
+  await takeNumber(page);
+  await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveCount(1);
+});
