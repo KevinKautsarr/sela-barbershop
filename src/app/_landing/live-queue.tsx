@@ -77,12 +77,6 @@ export function JoinButton() {
   );
 }
 
-function barberState(barber: PublicBarber, resting: boolean) {
-  const { current } = barber;
-  if (current) return `${current.status === "called" ? "Memanggil" : "Melayani"} nomor ${current.number}`;
-  return idleLabel(barber, resting, "Siap");
-}
-
 /** Papan yang sama dengan TV toko: siapa di kursi mana, sekarang. */
 export function ChairBoard() {
   const { data } = useQueue();
@@ -174,7 +168,7 @@ export function BarberList({ initial }: { initial: PublicBarber[] }) {
           <div className="flex min-w-[min(11rem,100%)] flex-1 flex-col justify-between gap-6 p-4 md:p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4">
               <span>Kursi {b.chairNo}</span>
-              <span className="text-right font-semibold">{barberState(b, data ? isResting(data) : false)}</span>
+              {b.status !== "available" && <span className="text-right font-semibold">{idleLabel(b, false, "Siap")}</span>}
             </div>
             <div>
               <h3 className="angka text-3xl leading-none wrap-anywhere">{b.name}</h3>

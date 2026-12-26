@@ -43,7 +43,7 @@ test("harga berasal dari database", async ({ page }) => {
 test("status kapster ikut berubah tanpa muat ulang", async ({ page }) => {
   await page.goto("/");
   const dimas = page.getByRole("region", { name: "Kapster" }).getByRole("listitem").filter({ hasText: "Dimas" });
-  await expect(dimas).toContainText("Siap");
+  await expect(dimas).toContainText("Pilih Dimas");
   await expect(page.getByText("Langsung")).toBeVisible();
   must(await admin.from("barbers").update({ status: "break" }).eq("id", ids.dimas).select());
   await expect(dimas).toContainText("Istirahat");
@@ -135,4 +135,16 @@ test("kapster dengan keahlian lain tampil tanpa foto", async ({ page }) => {
   } finally {
     await admin.from("barbers").update({ specialty: "Rambut keriting" }).eq("id", ids.dimas).select();
   }
+});
+
+test("status kursi cukup di papan; daftar kapster hanya menyebut yang tidak bisa dipilih", async ({ page }) => {
+  await taken({ barber: ids.rian });
+  must(await (await signInAs("rian")).rpc("call_next", { p_barber_id: ids.rian }));
+  must(await admin.from("barbers").update({ status: "break" }).eq("id", ids.dimas).select());
+  await page.goto("/");
+  await expect(page.getByRole("list", { name: "Semua kursi" })).toContainText("Dipanggil");
+  const barbers = page.getByRole("region", { name: "Kapster" }).getByRole("listitem");
+  await expect(barbers.filter({ hasText: "Rian" })).not.toContainText("nomor 1");
+  await expect(barbers.filter({ hasText: "Rian" }).getByRole("link", { name: "Pilih Rian" })).toBeVisible();
+  await expect(barbers.filter({ hasText: "Dimas" })).toContainText("Istirahat");
 });
