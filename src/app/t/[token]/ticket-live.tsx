@@ -9,7 +9,7 @@ import { CallIcon, CheckIcon } from "@/components/icons";
 import { LiveBadge } from "@/components/live-badge";
 import { StatusPill } from "@/components/status-pill";
 import { createChime, type Chime } from "@/lib/alert";
-import { formatIdr, formatTurnTime, formatWait } from "@/lib/format";
+import { formatClock, formatIdr, formatTurnTime, formatWait } from "@/lib/format";
 import { useLive } from "@/lib/live/use-live";
 import { queueErrorMessage } from "@/lib/queue/errors";
 import { ticketHeadline } from "@/lib/queue/headline";
@@ -91,6 +91,26 @@ export function TicketLive({ token, initial }: { token: string; initial: TicketV
               <p>{data.wait.low === 0 ? formatWait(data.wait) : `Kira-kira ${formatWait(data.wait)}`}</p>
               <p className="font-semibold">Giliranmu {formatTurnTime(data.serverTime, data.wait)}</p>
             </div>
+          )}
+          {data.status === "waiting" && (
+            <p className="mt-3">
+              {data.shop.address}
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${data.shop.name}, ${data.shop.address}`)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex min-h-12 w-fit items-center font-semibold underline decoration-2 underline-offset-4"
+              >
+                Buka peta
+              </a>
+            </p>
+          )}
+          {data.holdUntil && (
+            <p className="mt-5 max-w-[32ch] text-lg font-semibold">
+              {data.serverTime < data.holdUntil
+                ? `Kamu ditunggu sampai sekitar pukul ${formatClock(data.holdUntil)}. Setelah itu nomormu bisa dilewati.`
+                : "Segera ke kursi. Nomormu bisa dilewati."}
+            </p>
           )}
           <p className="sr-only" aria-live={data.status === "called" ? "assertive" : "polite"}>
             {headline}

@@ -15,6 +15,7 @@ type ShopRow = {
   close_time: string;
   is_open: boolean;
   max_waiting: number;
+  grace_minutes: number;
 };
 type BarberRow = {
   id: string;
@@ -47,7 +48,7 @@ async function loadState(): Promise<State> {
   const [state] = await query<Loaded>(`
     select public.shop_today() as today,
       (select to_json(s) from (
-        select name, address, timezone, open_time, close_time, is_open, max_waiting from public.shop_settings where id = 1
+        select name, address, timezone, open_time, close_time, is_open, max_waiting, grace_minutes from public.shop_settings where id = 1
       ) s) as shop,
       (select coalesce(json_agg(b order by b.chair_no), '[]') from (
         select id, name, chair_no, specialty, photo_url, status from public.barbers where is_active
@@ -169,6 +170,7 @@ type TicketRow = {
   preferred_name: string | null;
   barber_name: string | null;
   barber_chair: number | null;
+  called_at: string | null;
 };
 
 export async function getTicketView(token: string): Promise<TicketView | null> {
@@ -176,7 +178,7 @@ export async function getTicketView(token: string): Promise<TicketView | null> {
   const [[ticket], state] = await Promise.all([
     query<TicketRow>(
       `select t.id, t.number, t.status, t.service_date, t.customer_name, t.service_name, t.price_idr,
-              t.preferred_barber_id, p.name as preferred_name, b.name as barber_name, b.chair_no as barber_chair
+              t.preferred_barber_id, p.name as preferred_name, b.name as barber_name, b.chair_no as barber_chair, t.called_at
          from public.tickets t
          left join public.barbers p on p.id = t.preferred_barber_id
          left join public.barbers b on b.id = t.barber_id
@@ -205,6 +207,11 @@ export async function getTicketView(token: string): Promise<TicketView | null> {
     barber: ticket.barber_name === null ? null : { name: ticket.barber_name, chairNo: ticket.barber_chair! },
     ahead: position?.ahead ?? null,
     wait: position ? toRange(position.startMin) : null,
+    shop: { name: state.shop.name, address: state.shop.address },
+    holdUntil:
+      status === "called" && ticket.called_at
+        ? new Date(new Date(ticket.called_at).getTime() + state.shop.grace_minutes * 60_000).toISOString()
+        : null,
     serverTime: state.now.toISOString(),
     pollMs: pollMs(state),
   };

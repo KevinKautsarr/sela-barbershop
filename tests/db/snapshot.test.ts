@@ -132,3 +132,14 @@ test("semua kapster pulang berarti belum bertugas; istirahat tidak", async () =>
   must(await admin.from("barbers").update({ status: "break" }).eq("id", ids.rian).select());
   expect((await getQueueSnapshot()).shop.closed).toBeNull();
 });
+
+test("nomor yang dipanggil punya batas tunggu dari pengaturan toko", async () => {
+  await resetDb({ grace_minutes: 7 });
+  const mine = await taken();
+  expect((await getTicketView(mine.token))?.holdUntil).toBeNull();
+  await call("rian", ids.rian);
+  const { called_at } = must(await admin.from("tickets").select("called_at").eq("id", mine.id).single());
+  const view = await getTicketView(mine.token);
+  expect(Date.parse(view!.holdUntil!) - new Date(called_at).getTime()).toBe(7 * 60_000);
+  expect(view!.shop.address).toBeTruthy();
+});

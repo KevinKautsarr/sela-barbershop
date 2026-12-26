@@ -47,6 +47,9 @@ export type TicketView = {
   barber: { name: string; chairNo: number } | null;
   ahead: number | null;
   wait: WaitRange | null;
+  shop: { name: string; address: string };
+  /** Batas menunggu setelah dipanggil; null selama belum dipanggil. */
+  holdUntil: string | null;
   serverTime: string;
   pollMs: number;
 };

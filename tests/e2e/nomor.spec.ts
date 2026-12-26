@@ -97,3 +97,21 @@ test("nama terpanjang tetap muat di 320px", async ({ page }) => {
   await page.goto(`/t/${mine.token}`);
   expect(await noHorizontalScroll(page)).toBe(true);
 });
+
+test("yang menunggu bisa membuka peta ke toko", async ({ page }) => {
+  const mine = await taken();
+  const { address } = must(await admin.from("shop_settings").select("address").single());
+  await page.goto(`/t/${mine.token}`);
+  await expect(page.getByText(address)).toBeVisible();
+  const href = await page.getByRole("link", { name: "Buka peta" }).getAttribute("href");
+  expect(new URL(href!).searchParams.get("query")).toContain(address);
+});
+
+test("yang dipanggil tahu sampai kapan ditunggu", async ({ page }) => {
+  const mine = await taken();
+  await callNext();
+  await page.goto(`/t/${mine.token}`);
+  await expect(page.getByText(/^Kamu ditunggu sampai sekitar pukul \d\d\.\d\d\./)).toBeVisible();
+  must(await admin.from("tickets").update({ called_at: new Date(Date.now() - 9 * 60_000).toISOString() }).eq("id", mine.id).select());
+  await expect(page.getByText("Segera ke kursi. Nomormu bisa dilewati.")).toBeVisible();
+});

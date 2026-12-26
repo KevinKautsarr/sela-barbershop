@@ -14,6 +14,8 @@ const view = (over: Partial<TicketView>): TicketView => ({
   barber: null,
   ahead: 2,
   wait: { low: 20, high: 40 },
+  shop: { name: "Sela", address: "Jl. Contoh" },
+  holdUntil: null,
   serverTime: "2026-12-24T07:00:00Z",
   ...over,
 });
