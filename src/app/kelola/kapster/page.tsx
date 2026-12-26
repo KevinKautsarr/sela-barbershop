@@ -32,6 +32,7 @@ export default async function Page() {
             key={b.id}
             first={i === 0}
             title={b.name}
+            summary={[`Kursi ${b.chair_no}`, b.specialty, !b.is_active && "tidak aktif"].filter(Boolean).join(", ")}
             columns={columns}
             values={{
               name: b.name,

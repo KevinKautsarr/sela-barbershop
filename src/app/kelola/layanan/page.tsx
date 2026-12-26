@@ -34,6 +34,7 @@ export default async function Page() {
             key={s.id}
             first={i === 0}
             title={s.name}
+            summary={`${s.duration_min} menit, ${formatIdr(s.price_idr)}${s.is_active ? "" : ", tidak aktif"}`}
             columns={columns}
             values={{
               name: s.name,

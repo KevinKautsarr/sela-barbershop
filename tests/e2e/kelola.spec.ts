@@ -5,6 +5,16 @@ test.beforeEach(() => resetDb());
 
 const row = (page: Page, name: string) => page.getByRole("form", { name, exact: true });
 
+/** Di HP baris yang sudah ada tampil ringkas sampai ditekan. */
+async function openRow(page: Page, name: string) {
+  const toggle = page.getByRole("button", { name: `Ubah ${name}`, exact: true });
+  await expect(async () => {
+    if (await toggle.isVisible()) await toggle.click();
+    await expect(row(page, name).getByLabel("Nama")).toBeVisible({ timeout: 500 });
+  }).toPass();
+  return row(page, name);
+}
+
 for (const who of ["kasir", "rian"] as const) {
   test(`${who} tidak bisa membuka pengaturan`, async ({ browser }) => {
     const page = await staffPage(browser, who);
@@ -31,7 +41,7 @@ test.describe("sebagai pemilik", () => {
     const old = await taken();
     await owner.goto("/kelola");
     await expect(owner).toHaveURL(/\/kelola\/layanan$/);
-    const potong = row(owner, "Potong");
+    const potong = await openRow(owner, "Potong");
     await potong.getByLabel("Harga").fill("50.000");
     await potong.getByRole("button", { name: "Simpan" }).click();
     await expect(potong.getByText("Tersimpan")).toBeVisible();
@@ -43,7 +53,7 @@ test.describe("sebagai pemilik", () => {
 
   test("angka yang tidak masuk akal ditolak di inputnya", async () => {
     await owner.goto("/kelola/layanan");
-    const potong = row(owner, "Potong");
+    const potong = await openRow(owner, "Potong");
     const save = potong.getByRole("button", { name: "Simpan" });
     for (const [field, value, message] of [
       ["Harga", "-1", "Isi harga antara Rp0 dan Rp10.000.000."],
@@ -67,7 +77,7 @@ test.describe("sebagai pemilik", () => {
   test("layanan nonaktif hilang dari pelanggan tanpa menghapus riwayat", async ({ page }) => {
     const old = await taken();
     await owner.goto("/kelola/layanan");
-    const potong = row(owner, "Potong");
+    const potong = await openRow(owner, "Potong");
     await potong.getByLabel("Aktif").uncheck();
     await potong.getByRole("button", { name: "Simpan" }).click();
     await expect(potong.getByText("Tersimpan")).toBeVisible();
@@ -85,7 +95,7 @@ test.describe("sebagai pemilik", () => {
     await baru.getByLabel("Durasi").fill("90");
     await baru.getByLabel("Harga").fill("150000");
     await baru.getByRole("button", { name: "Tambah" }).click();
-    await expect(row(owner, "Warna").getByLabel("Harga")).toHaveValue("150.000");
+    await expect(row(owner, "Warna")).toContainText("90 menit, Rp150.000");
     await expect(baru.getByLabel("Nama")).toHaveValue("");
     await page.goto("/antre");
     await expect(page.getByText("Rp150.000")).toBeVisible();
@@ -93,7 +103,7 @@ test.describe("sebagai pemilik", () => {
 
   test("kursi yang sudah dipakai ditolak dengan nama pemakainya", async () => {
     await owner.goto("/kelola/kapster");
-    const rian = row(owner, "Rian");
+    const rian = await openRow(owner, "Rian");
     await rian.getByLabel("Kursi").fill("2");
     await rian.getByRole("button", { name: "Simpan" }).click();
     await expect(rian.getByText("Kursi 2 sudah dipakai Bayu.")).toBeVisible();
@@ -104,7 +114,7 @@ test.describe("sebagai pemilik", () => {
     const ticket = await taken();
     must(await admin.from("tickets").update({ status: "serving", barber_id: ids.rian, started_at: new Date().toISOString() }).eq("id", ticket.id).select());
     await owner.goto("/kelola/kapster");
-    const rian = row(owner, "Rian");
+    const rian = await openRow(owner, "Rian");
     await rian.getByLabel("Aktif").uncheck();
     await rian.getByRole("button", { name: "Simpan" }).click();
     await expect(rian.getByText("Rian masih memegang nomor 1. Selesaikan dulu.")).toBeVisible();
@@ -147,6 +157,24 @@ test.describe("sebagai pemilik", () => {
     expect(qr!.width).toBeGreaterThanOrEqual((9 / 2.54) * 96);
     const pdf = (await owner.pdf({ preferCSSPageSize: true, printBackground: true })).toString("latin1");
     expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+  });
+
+  test("di HP daftar tampil ringkas, dan yang belum disimpan tetap ditandai", async () => {
+    await owner.goto("/kelola/layanan");
+    await expect(row(owner, "Potong")).toContainText("30 menit, Rp45.000");
+    await expect(row(owner, "Potong").getByLabel("Harga")).toBeHidden();
+    const potong = await openRow(owner, "Potong");
+    await potong.getByLabel("Harga").fill("50.000");
+    await potong.getByRole("button", { name: "Tutup Potong" }).click();
+    await expect(potong.getByLabel("Harga")).toBeHidden();
+    await expect(potong).toContainText("Belum disimpan");
+  });
+
+  test("di layar lebar semua isian langsung terlihat", async () => {
+    await owner.setViewportSize({ width: 1280, height: 800 });
+    await owner.goto("/kelola/layanan");
+    await expect(row(owner, "Potong").getByLabel("Harga")).toBeVisible();
+    await expect(owner.getByRole("button", { name: "Ubah Potong" })).toBeHidden();
   });
 
   test("semua tab muat di 320px", async () => {
