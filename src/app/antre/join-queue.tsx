@@ -8,6 +8,7 @@ import { FlipNumber } from "@/components/flip-number";
 import { LiveBadge } from "@/components/live-badge";
 import { formatWait } from "@/lib/format";
 import { useLive } from "@/lib/live/use-live";
+import { closedLabels, closedMessage } from "@/lib/queue/closed";
 import type { QueueSnapshot } from "@/lib/queue/types";
 import { JoinForm, type Wanted } from "./join-form";
 
@@ -27,7 +28,11 @@ export function JoinQueue({ initial, activeToken, wanted }: Props) {
             </p>
           </div>
           <p className="mt-4 text-lg">
-            {data.anyWait ? `Dilayani dalam ${formatWait(data.anyWait).toLowerCase()}` : formatWait(null)}
+            {data.shop.closed
+              ? closedLabels[data.shop.closed]
+              : data.anyWait
+                ? `Dilayani dalam ${formatWait(data.anyWait).toLowerCase()}`
+                : formatWait(null)}
           </p>
         </Court>
       }
@@ -54,11 +59,7 @@ function Body({ data, activeToken, wanted }: { data: QueueSnapshot; activeToken:
       </div>
     );
   }
-  if (!sent && data.shop.closed === "closed") {
-    return <p className="mt-4 pb-10 text-lg">Antrean sedang tutup. Buka lagi pukul {data.shop.openTime}.</p>;
-  }
-  if (!sent && data.shop.closed === "full") {
-    return <p className="mt-4 pb-10 text-lg">Antrean penuh untuk saat ini. Coba lagi sebentar lagi.</p>;
-  }
+  const closed = closedMessage(data.shop);
+  if (!sent && closed) return <p className="mt-4 pb-10 text-lg">{closed}</p>;
   return <JoinForm data={data} wanted={wanted} onSend={() => setSent(true)} />;
 }

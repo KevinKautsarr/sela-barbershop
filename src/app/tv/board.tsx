@@ -8,6 +8,7 @@ import { StatusPill } from "@/components/status-pill";
 import { createChime, type Chime } from "@/lib/alert";
 import { formatClock } from "@/lib/format";
 import { useLive } from "@/lib/live/use-live";
+import { closedLabels, idleLabel, isResting } from "@/lib/queue/closed";
 import { latestCalled } from "@/lib/queue/latest-called";
 import type { PublicBarber, QueueSnapshot } from "@/lib/queue/types";
 
@@ -16,6 +17,7 @@ export function Board({ initial, qr }: { initial: QueueSnapshot; qr: string }) {
   const [chime] = useState<Chime>(createChime);
   const [armed, setArmed] = useState(false);
   const latest = latestCalled(data.barbers);
+  const resting = isResting(data);
   const callKey = latest?.current?.calledAt ?? null;
   const announced = useRef(callKey);
   const clock = useServerClock(data.serverTime);
@@ -61,14 +63,14 @@ export function Board({ initial, qr }: { initial: QueueSnapshot; qr: string }) {
             </>
           ) : (
             <p className="angka max-w-[12ch] text-[clamp(2.5rem,5vw,6rem)] leading-tight">
-              Menunggu panggilan berikutnya
+              {resting ? `Tutup. Buka lagi pukul ${data.shop.openTime}.` : "Menunggu panggilan berikutnya"}
             </p>
           )}
         </section>
 
         <ul aria-label="Semua kursi" className="grid min-h-0 auto-rows-fr divide-y divide-garis/30">
           {data.barbers.map((b) => (
-            <Chair key={b.id} barber={b} />
+            <Chair key={b.id} barber={b} resting={resting} />
           ))}
         </ul>
       </div>
@@ -84,17 +86,18 @@ export function Board({ initial, qr }: { initial: QueueSnapshot; qr: string }) {
           {data.nextNumbers.length === 0 && <li className="text-[clamp(1.25rem,1.8vw,2.25rem)]">Belum ada antrean</li>}
         </ol>
         <p className="max-w-[12ch] text-right text-[clamp(1.25rem,1.8vw,2.25rem)] leading-tight font-semibold">
-          Scan untuk ambil nomor
+          {data.shop.closed ? closedLabels[data.shop.closed] : "Scan untuk ambil nomor"}
         </p>
-        {/* eslint-disable-next-line @next/next/no-img-element -- data URI, tidak perlu dioptimalkan */}
-        <img src={qr} alt="QR untuk mengambil nomor" className="size-[max(200px,20vh)] shrink-0 rounded-kontrol bg-garis" />
+        {!data.shop.closed && (
+          // eslint-disable-next-line @next/next/no-img-element -- data URI, tidak perlu dioptimalkan
+          <img src={qr} alt="QR untuk mengambil nomor" className="size-[max(200px,20vh)] shrink-0 rounded-kontrol bg-garis" />
+        )}
       </footer>
     </main>
   );
 }
 
-function Chair({ barber }: { barber: PublicBarber }) {
-  const idle = barber.status === "break" ? "Istirahat" : barber.status === "off" ? "Tidak bertugas" : "Kosong";
+function Chair({ barber, resting }: { barber: PublicBarber; resting: boolean }) {
   return (
     <li className="grid min-h-0 grid-cols-[4.5em_1fr_auto_6.5em] items-center gap-x-[1.25vw] px-[3vw] text-[clamp(1.125rem,1.8vw,2.375rem)]">
       <span>Kursi {barber.chairNo}</span>
@@ -107,7 +110,7 @@ function Chair({ barber }: { barber: PublicBarber }) {
           </span>
         </>
       ) : (
-        <span className="col-span-2 justify-self-end">{idle}</span>
+        <span className="col-span-2 justify-self-end">{idleLabel(barber, resting, "Kosong")}</span>
       )}
     </li>
   );

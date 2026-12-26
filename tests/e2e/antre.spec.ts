@@ -256,3 +256,31 @@ for (const height of [844, 664]) {
     }
   });
 }
+
+test("semua kapster pulang: nomor tidak bisa diambil, juga dari form yang sudah terbuka", async ({ page }) => {
+  await page.goto("/antre");
+  await expect(page.getByText("Langsung")).toBeVisible();
+  await page.route("**/api/queue", (route) => route.abort());
+  await page.getByLabel("Nama panggilan").fill("Budi");
+  must(await admin.from("barbers").update({ status: "off" }).gte("chair_no", 0).select());
+  await page.getByRole("button", { name: "Ambil nomor" }).click();
+  await expect(page.getByText("Belum ada kapster yang bertugas. Coba lagi sebentar lagi.")).toBeVisible();
+  expect(await tickets()).toHaveLength(0);
+  await page.goto("/antre");
+  await expect(page.getByText("Belum ada kapster yang bertugas. Coba lagi sebentar lagi.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ambil nomor" })).toHaveCount(0);
+});
+
+test("semua kapster istirahat: siapa saja tidak dijanjikan paling cepat", async ({ page }) => {
+  must(await admin.from("barbers").update({ status: "break" }).gte("chair_no", 0).select());
+  await page.goto("/antre");
+  await expect(page.getByRole("radio", { name: /^Siapa saja/ })).toHaveAccessibleName(/Belum ada kapster yang siap/);
+  await expect(page.getByText("Paling cepat")).toHaveCount(0);
+});
+
+test("saat tutup tidak ada perkiraan dilayani", async ({ page }) => {
+  await resetDb({ is_open: false });
+  await page.goto("/antre");
+  await expect(page.getByText("Antrean sedang tutup", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Dilayani dalam/)).toHaveCount(0);
+});

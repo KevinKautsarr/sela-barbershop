@@ -3,12 +3,20 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getActiveTicketToken, getDeviceId } from "@/lib/device";
+import { query } from "@/lib/db";
 import { normalizePhone } from "@/lib/phone";
 import { queueErrorMessage, toQueueError } from "@/lib/queue/errors";
 import type { FormState, JoinState } from "@/lib/queue/types";
 import { takeTicket } from "@/lib/queue/take-ticket";
 
 const text = (value: FormDataEntryValue | null) => (typeof value === "string" ? value.trim() : "");
+
+async function isStaffed(): Promise<boolean> {
+  const [row] = await query<{ staffed: boolean }>(
+    "select exists (select 1 from public.barbers where is_active and status <> 'off') as staffed",
+  );
+  return row.staffed;
+}
 
 export async function takeTicketAction(_previous: JoinState, form: FormData): Promise<JoinState> {
   const values = {
@@ -35,6 +43,10 @@ export async function takeTicketAction(_previous: JoinState, form: FormData): Pr
   if (Object.keys(fieldErrors).length > 0) return { fieldErrors, values };
 
   const deviceId = await getDeviceId();
+  // Kiriman ulang tetap harus sampai ke nomornya sendiri walau semua kapster baru saja pulang.
+  if (!(await isStaffed()) && !(deviceId && (await getActiveTicketToken(deviceId)))) {
+    return { formError: queueErrorMessage("UNSTAFFED"), values };
+  }
   const { data, error } = await takeTicket({
     name,
     serviceId: service.data!,

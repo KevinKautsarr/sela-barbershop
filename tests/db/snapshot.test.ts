@@ -125,3 +125,10 @@ test("waktu data dicatat sebelum membaca, supaya jawaban lambat tidak dianggap t
   const asked = Date.now();
   expect(Date.parse((await pending).serverTime)).toBeLessThanOrEqual(asked);
 });
+
+test("semua kapster pulang berarti belum bertugas; istirahat tidak", async () => {
+  must(await admin.from("barbers").update({ status: "off" }).gte("chair_no", 0).select());
+  expect((await getQueueSnapshot()).shop.closed).toBe("unstaffed");
+  must(await admin.from("barbers").update({ status: "break" }).eq("id", ids.rian).select());
+  expect((await getQueueSnapshot()).shop.closed).toBeNull();
+});

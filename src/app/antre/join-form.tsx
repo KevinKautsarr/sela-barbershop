@@ -86,7 +86,7 @@ export function JoinForm({ data, wanted, onSend }: Props) {
           value=""
           defaultChecked={!initial.barber}
           title="Siapa saja"
-          detail="Paling cepat"
+          detail={data.anyWait ? "Paling cepat" : "Belum ada kapster yang siap"}
           aside={formatWait(data.anyWait)}
         />
         {data.barbers.map((b) => (

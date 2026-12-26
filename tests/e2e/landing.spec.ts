@@ -93,3 +93,11 @@ test("papan skor di hero menampilkan nomor di setiap kursi", async ({ page }) =>
   await expect(board.getByRole("listitem").filter({ hasText: "Rian" })).toContainText(/1\s*Dipanggil/);
   expect(await page.content()).not.toContain("Budi Rahasia");
 });
+
+test("saat tutup, papan tidak menjanjikan layanan", async ({ page }) => {
+  await resetDb({ is_open: false, open_time: "10:00" });
+  await page.goto("/");
+  await expect(page.getByRole("list", { name: "Semua kursi" }).getByRole("listitem").first()).toContainText("Tutup");
+  await expect(page.getByText(/Dilayani dalam/)).toHaveCount(0);
+  await expect(page.getByText("Siap", { exact: true })).toHaveCount(0);
+});

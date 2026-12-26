@@ -94,3 +94,20 @@ test("status terbaca dari jauh", async ({ page }) => {
     expect(await text.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(24);
   }
 });
+
+test("saat tutup, TV memberi tahu jam buka dan tidak mengajak scan", async ({ page }) => {
+  await resetDb({ is_open: false, open_time: "10:00" });
+  await page.goto("/tv");
+  await expect(page.getByText("Tutup. Buka lagi pukul 10.00.")).toBeVisible();
+  await expect(page.getByText("Scan untuk ambil nomor")).toHaveCount(0);
+  await expect(page.getByRole("img", { name: "QR untuk mengambil nomor" })).toHaveCount(0);
+});
+
+test("tutup tetapi masih ada yang menunggu: panggilan tetap berjalan", async ({ page }) => {
+  await taken();
+  must(await admin.from("shop_settings").update({ is_open: false }).eq("id", 1).select());
+  await page.goto("/tv");
+  await expect(page.getByText("Menunggu panggilan berikutnya")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Berikutnya" })).toContainText("1");
+  await expect(page.getByText("Scan untuk ambil nomor")).toHaveCount(0);
+});

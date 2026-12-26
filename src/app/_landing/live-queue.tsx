@@ -9,6 +9,7 @@ import { LiveBadge } from "@/components/live-badge";
 import { StatusPill } from "@/components/status-pill";
 import { formatIdr, formatWait } from "@/lib/format";
 import { useLive, type LiveData } from "@/lib/live/use-live";
+import { closedLabels, closedMessage, idleLabel, isResting } from "@/lib/queue/closed";
 import type { PublicBarber, PublicService, QueueSnapshot } from "@/lib/queue/types";
 
 type Live = LiveData<QueueSnapshot | null>;
@@ -36,7 +37,11 @@ export function WaitingBoard() {
         orang menunggu
       </p>
       <p className="mt-1 text-lg">
-        {data.anyWait ? `Dilayani dalam ${formatWait(data.anyWait).toLowerCase()}` : formatWait(null)}
+        {data.shop.closed
+          ? closedLabels[data.shop.closed]
+          : data.anyWait
+            ? `Dilayani dalam ${formatWait(data.anyWait).toLowerCase()}`
+            : formatWait(null)}
       </p>
     </div>
   );
@@ -44,12 +49,8 @@ export function WaitingBoard() {
 
 export function JoinButton() {
   const { data } = useQueue();
-  if (data?.shop.closed === "closed") {
-    return <p className="text-lg font-semibold">Antrean sedang tutup. Buka lagi pukul {data.shop.openTime}.</p>;
-  }
-  if (data?.shop.closed === "full") {
-    return <p className="text-lg font-semibold">Antrean penuh untuk saat ini. Coba lagi sebentar lagi.</p>;
-  }
+  const closed = data && closedMessage(data.shop);
+  if (closed) return <p className="text-lg font-semibold">{closed}</p>;
   return (
     <Link href="/antre" className={`${buttonClass({ variant: "kok", size: "lg" })} sm:min-w-64`}>
       Ambil nomor
@@ -57,11 +58,10 @@ export function JoinButton() {
   );
 }
 
-const idleStates = { available: "Siap", break: "Istirahat", off: "Tidak bertugas" };
-
-function barberState({ status, current }: PublicBarber) {
+function barberState(barber: PublicBarber, resting: boolean) {
+  const { current } = barber;
   if (current) return `${current.status === "called" ? "Memanggil" : "Melayani"} nomor ${current.number}`;
-  return idleStates[status];
+  return idleLabel(barber, resting, "Siap");
 }
 
 /** Papan yang sama dengan TV toko: siapa di kursi mana, sekarang. */
@@ -79,7 +79,7 @@ export function ChairBoard() {
           <span className="truncate font-semibold">{b.name}</span>
           <span className="angka text-2xl leading-none">{b.current?.number}</span>
           <span className="justify-self-end">
-            {b.current ? <StatusPill status={b.current.status} /> : idleStates[b.status]}
+            {b.current ? <StatusPill status={b.current.status} /> : idleLabel(b, isResting(data), "Siap")}
           </span>
         </li>
       ))}
@@ -145,7 +145,7 @@ export function BarberList({ initial }: { initial: PublicBarber[] }) {
         <li key={b.id} className="flex min-w-0 flex-col gap-6 p-5 md:min-h-72 md:justify-between md:p-7">
           <div className="flex items-baseline justify-between gap-4">
             <span>Kursi {b.chairNo}</span>
-            <span className="text-right font-semibold">{barberState(b)}</span>
+            <span className="text-right font-semibold">{barberState(b, data ? isResting(data) : false)}</span>
           </div>
           <div>
             <h3 className="angka text-3xl leading-none wrap-anywhere">{b.name}</h3>

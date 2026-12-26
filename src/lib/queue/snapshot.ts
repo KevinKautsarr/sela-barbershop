@@ -115,6 +115,7 @@ export async function getQueueSnapshot(): Promise<QueueSnapshot> {
 
   let closed: QueueSnapshot["shop"]["closed"] = null;
   if (!shop.is_open || !withinHours(shop, shopTime(shop, now))) closed = "closed";
+  else if (state.barbers.every((b) => b.status === "off")) closed = "unstaffed";
   else if (sim.waiting.length >= shop.max_waiting) closed = "full";
 
   return {

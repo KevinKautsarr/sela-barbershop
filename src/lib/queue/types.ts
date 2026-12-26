@@ -23,7 +23,8 @@ export type QueueSnapshot = {
     address: string;
     openTime: string;
     closeTime: string;
-    closed: "closed" | "full" | null;
+    /** "unstaffed": jam buka, tetapi semua kapster berstatus Pulang. */
+    closed: "closed" | "unstaffed" | "full" | null;
   };
   services: PublicService[];
   barbers: PublicBarber[];

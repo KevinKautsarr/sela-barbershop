@@ -1,5 +1,6 @@
 const messages = {
   SHOP_CLOSED: "Antrean sedang tutup.",
+  UNSTAFFED: "Belum ada kapster yang bertugas. Coba lagi sebentar lagi.",
   QUEUE_FULL: "Antrean penuh untuk saat ini. Coba lagi sebentar lagi.",
   SERVICE_UNAVAILABLE: "Layanan ini sedang tidak tersedia.",
   BARBER_UNAVAILABLE: "Kapster ini sedang tidak menerima pelanggan. Pilih yang lain.",
