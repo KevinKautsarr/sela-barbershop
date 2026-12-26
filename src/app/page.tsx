@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getActiveTicketToken, getDeviceId } from "@/lib/device";
 import { getQueueSnapshot } from "@/lib/queue/snapshot";
 import type { QueueSnapshot } from "@/lib/queue/types";
 import { BarberList, ChairBoard, JoinButton, LiveQueue, QueueBadge, ServiceHint, ServiceList, WaitingBoard } from "./_landing/live-queue";
+import pergiDulu from "./_landing/foto/pergi-dulu.jpg";
+import toko from "./_landing/foto/toko.jpg";
 
 export const metadata: Metadata = { title: { absolute: "Sela Barbershop: potong rambut, tanpa nunggu di tempat" } };
 
@@ -23,12 +26,20 @@ export default async function Page() {
     <LiveQueue initial={snapshot} activeToken={activeToken}>
       <Hero shop={snapshot?.shop} />
       <main>
+        <Image
+          src={toko}
+          alt="Tiga kursi cukur berjajar di depan dinding hijau bergaris putih"
+          sizes="100vw"
+          placeholder="blur"
+          className="aspect-3/2 w-full object-cover object-[50%_70%] md:aspect-21/9"
+        />
         {snapshot && <Services initial={snapshot.services} />}
         {snapshot && (
           <section aria-labelledby="kapster" className="mx-auto max-w-6xl px-5 pb-16 lg:px-10 lg:pb-28">
             <h2 id="kapster" className="angka scroll-mt-8 text-3xl leading-tight">
               Kapster
             </h2>
+            <p className="mt-3 max-w-[48ch] text-redup">Pilih yang keahliannya cocok dengan rambutmu. Foto hanya ilustrasi gaya potongan.</p>
             <BarberList initial={snapshot.barbers} />
           </section>
         )}
@@ -37,7 +48,7 @@ export default async function Page() {
       </main>
       <footer className="bg-lapangan-tua text-garis">
         <div className="di-hijau mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 pb-8 text-sm lg:px-10">
-          <p>Sela adalah barbershop fiktif untuk portofolio. Harga, nama, dan alamat adalah contoh.</p>
+          <p>Sela adalah barbershop fiktif untuk portofolio. Harga, nama, dan alamat adalah contoh, dan fotonya ilustrasi buatan AI.</p>
           <Link href="/masuk" className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4">
             Masuk staf
           </Link>
@@ -131,13 +142,22 @@ function Steps() {
         </h2>
         <ol className="mt-9 grid grid-cols-1 md:grid-cols-[1fr_2fr_1fr]">
           {steps.map(({ title, text }, i) => (
-            <li key={title} className={`relative pb-8 pl-9 before:absolute before:top-1 before:bottom-0 before:left-[9px] before:w-0.5 before:translate-y-1 before:bg-lapangan last:pb-0 last:before:hidden md:border-t-2 md:border-lapangan md:pt-8 md:pr-8 md:pb-0 md:pl-0 md:before:hidden md:last:border-transparent ${i === 1 ? "pb-24" : ""}`}>
+            <li key={title} className={`relative pb-8 pl-9 before:absolute before:top-1 before:bottom-0 before:left-[9px] before:w-0.5 before:translate-y-1 before:bg-lapangan last:pb-0 last:before:hidden md:border-t-2 md:border-lapangan md:pt-8 md:pr-8 md:pb-0 md:pl-0 md:before:hidden md:last:border-transparent ${i === 1 ? "pb-12" : ""}`}>
               <span
                 aria-hidden="true"
                 className={`absolute top-1 left-0 size-5 rounded-full border-2 border-lapangan md:-top-[11px] ${i === 1 ? "bg-garis" : "bg-lapangan"}`}
               />
               <h3 className="text-xl font-semibold">{title}</h3>
               <p className="mt-2 max-w-[38ch] text-redup">{text}</p>
+              {i === 1 && (
+                <Image
+                  src={pergiDulu}
+                  alt="Kopi hitam dan pisang goreng di meja warung"
+                  sizes="(min-width: 72rem) 32rem, (min-width: 48rem) 45vw, 85vw"
+                  placeholder="blur"
+                  className="mt-5 aspect-video w-full rounded-kartu object-cover"
+                />
+              )}
             </li>
           ))}
         </ol>

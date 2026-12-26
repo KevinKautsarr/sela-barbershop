@@ -111,3 +111,28 @@ test("yang sudah punya nomor ditawari nomornya, bukan nomor baru", async ({ page
   await page.getByRole("link", { name: "Lihat nomormu" }).first().click();
   await expect(page).toHaveURL(url);
 });
+
+test("semua foto termuat, punya keterangan, dan diakui sebagai ilustrasi", async ({ page }) => {
+  await page.goto("/");
+  const photos = page.getByRole("main").getByRole("img");
+  await expect(photos).toHaveCount(5);
+  for (const photo of await photos.all()) {
+    await photo.scrollIntoViewIfNeeded();
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    expect(await photo.getAttribute("alt")).toBeTruthy();
+  }
+  await expect(page.getByText("Foto hanya ilustrasi gaya potongan.")).toBeVisible();
+  await expect(page.getByRole("contentinfo")).toContainText("ilustrasi buatan AI");
+});
+
+test("kapster dengan keahlian lain tampil tanpa foto", async ({ page }) => {
+  must(await admin.from("barbers").update({ specialty: "Warna" }).eq("id", ids.dimas).select());
+  try {
+    await page.goto("/");
+    const barbers = page.getByRole("region", { name: "Kapster" });
+    await expect(barbers).toContainText("Warna");
+    await expect(barbers.getByRole("img")).toHaveCount(2);
+  } finally {
+    await admin.from("barbers").update({ specialty: "Rambut keriting" }).eq("id", ids.dimas).select();
+  }
+});

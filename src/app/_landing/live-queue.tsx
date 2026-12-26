@@ -1,5 +1,6 @@
 "use client";
 
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { createContext, use, type ReactNode } from "react";
 import { buttonClass } from "@/components/button";
@@ -11,6 +12,16 @@ import { formatIdr, formatWait } from "@/lib/format";
 import { useLive, type LiveData } from "@/lib/live/use-live";
 import { closedLabels, closedMessage, idleLabel, isResting } from "@/lib/queue/closed";
 import type { PublicBarber, PublicService, QueueSnapshot } from "@/lib/queue/types";
+import fade from "./foto/fade.jpg";
+import keriting from "./foto/keriting.jpg";
+import klasik from "./foto/klasik.jpg";
+
+/** Contoh potongan menurut keahlian; keahlian lain tampil tanpa foto. */
+const cuts: Record<string, { src: StaticImageData; alt: string }> = {
+  fade: { src: fade, alt: "Potongan fade dilihat dari belakang" },
+  "potongan klasik": { src: klasik, alt: "Potongan klasik belah samping dilihat dari belakang" },
+  "rambut keriting": { src: keriting, alt: "Potongan rambut keriting dilihat dari belakang" },
+};
 
 type Live = LiveData<QueueSnapshot | null> & {
   /** Nomor yang masih aktif di HP ini. */
@@ -158,25 +169,42 @@ export function BarberList({ initial }: { initial: PublicBarber[] }) {
   return (
     <ul className="mt-7 divide-y-2 divide-lapangan border-2 border-lapangan bg-garis md:grid md:auto-cols-fr md:grid-flow-col md:divide-x-2 md:divide-y-0">
       {(data?.barbers ?? initial).map((b) => (
-        <li key={b.id} className="flex min-w-0 flex-col gap-6 p-5 md:min-h-72 md:justify-between md:p-7">
-          <div className="flex items-baseline justify-between gap-4">
-            <span>Kursi {b.chairNo}</span>
-            <span className="text-right font-semibold">{barberState(b, data ? isResting(data) : false)}</span>
-          </div>
-          <div>
-            <h3 className="angka text-3xl leading-none wrap-anywhere">{b.name}</h3>
-            {b.specialty && <p className="mt-2 text-lg text-redup">{b.specialty}</p>}
-            {open && b.status === "available" && (
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <Link href={`/antre?kapster=${b.id}`} className={buttonClass({ variant: "garis" })}>
-                  Pilih {b.name}
-                </Link>
-                <span className="text-sm text-redup tabular-nums">{formatWait(b.wait)}</span>
-              </div>
-            )}
+        <li key={b.id} className="flex min-w-0 flex-wrap md:flex-col md:flex-nowrap">
+          <CutPhoto specialty={b.specialty} />
+          <div className="flex min-w-[min(11rem,100%)] flex-1 flex-col justify-between gap-6 p-4 md:p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <span>Kursi {b.chairNo}</span>
+              <span className="text-right font-semibold">{barberState(b, data ? isResting(data) : false)}</span>
+            </div>
+            <div>
+              <h3 className="angka text-3xl leading-none wrap-anywhere">{b.name}</h3>
+              {b.specialty && <p className="mt-2 text-lg text-redup">{b.specialty}</p>}
+              {open && b.status === "available" && (
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <Link href={`/antre?kapster=${b.id}`} className={buttonClass({ variant: "garis" })}>
+                    Pilih {b.name}
+                  </Link>
+                  <span className="text-sm text-redup tabular-nums">{formatWait(b.wait)}</span>
+                </div>
+              )}
+            </div>
           </div>
         </li>
       ))}
     </ul>
+  );
+}
+
+function CutPhoto({ specialty }: { specialty: string | null }) {
+  const cut = specialty ? cuts[specialty.toLowerCase()] : undefined;
+  if (!cut) return null;
+  return (
+    <Image
+      src={cut.src}
+      alt={cut.alt}
+      sizes="(min-width: 72rem) 22rem, (min-width: 48rem) 32vw, 35vw"
+      placeholder="blur"
+      className="w-[34%] shrink-0 object-cover object-[50%_35%] md:h-[min(28rem,38vw)] md:w-full"
+    />
   );
 }
