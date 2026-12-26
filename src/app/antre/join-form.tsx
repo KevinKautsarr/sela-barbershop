@@ -103,7 +103,7 @@ export function JoinForm({ data, wanted, onSend }: Props) {
         ))}
       </ChoiceGroup>
 
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <Field label="Nama panggilan" hint="Dipakai kapster saat memanggilmu." error={errors.name}>
           {(props) => <input {...props} name="name" defaultValue={typed?.name} autoComplete="given-name" maxLength={60} enterKeyHint="done" />}
         </Field>
@@ -111,7 +111,7 @@ export function JoinForm({ data, wanted, onSend }: Props) {
           <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-lapangan underline decoration-2 underline-offset-4 hover:text-lapangan-tua">
             Tambah WhatsApp atau catatan
           </summary>
-          <div className="grid gap-4 pt-2">
+          <div className="grid grid-cols-1 gap-4 pt-2">
             <Field
               label="Nomor WhatsApp"
               hint="Hanya dipakai staf untuk menghubungimu. Dihapus setelah 30 hari."

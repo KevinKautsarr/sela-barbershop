@@ -39,7 +39,7 @@ export function WalkInForm({ services, barbers, onAdded }: Props) {
   }
 
   return (
-    <section aria-label="Tambah pelanggan" className="grid gap-4">
+    <section aria-label="Tambah pelanggan" className="grid grid-cols-1 gap-4">
       <div role="status">
         {state.added && (
           <p className="flex flex-wrap items-center gap-x-4 rounded-panel bg-lapangan px-5 py-4 text-garis">
@@ -53,7 +53,7 @@ export function WalkInForm({ services, barbers, onAdded }: Props) {
         )}
       </div>
       {open ? (
-        <form ref={form} onSubmit={submit} noValidate className="grid gap-4">
+        <form ref={form} onSubmit={submit} noValidate className="grid grid-cols-1 gap-4">
           <Field label="Nama pelanggan" error={state.fieldErrors?.name}>
             {(props) => <input {...props} name="name" autoComplete="off" maxLength={60} autoFocus />}
           </Field>

@@ -118,9 +118,9 @@ export function TicketLive({ token, initial }: { token: string; initial: TicketV
         </Court>
       }
     >
-      <main className="grid gap-6 py-7">
+      <main className="grid grid-cols-1 gap-6 py-7">
         {data.preferredUnavailable && (
-          <section className="grid gap-3 rounded-panel border border-tepi bg-garis p-4">
+          <section className="grid grid-cols-1 gap-3 rounded-panel border border-tepi bg-garis p-4">
             <p>{data.preferredBarberName} sedang tidak menerima pelanggan. Mau pindah ke siapa saja?</p>
             <Button pending={pending} onClick={() => run(releasePreferenceAction)}>
               Pindah ke siapa saja
@@ -129,7 +129,7 @@ export function TicketLive({ token, initial }: { token: string; initial: TicketV
         )}
 
         {data.status === "waiting" && (
-          <section className="grid gap-3">
+          <section className="grid grid-cols-1 gap-3">
             <p>Biarkan halaman ini terbuka supaya kamu tahu saat dipanggil. Kalau ditutup, tidak ada pemberitahuan.</p>
             {armed ? (
               <p role="status" className="flex min-h-12 items-center gap-2 font-semibold text-lapangan">
@@ -177,9 +177,9 @@ export function TicketLive({ token, initial }: { token: string; initial: TicketV
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-12 items-center justify-between gap-4 py-2">
+    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 py-2">
       <dt className="shrink-0 text-redup">{label}</dt>
-      <dd className="min-w-0 text-right font-semibold wrap-anywhere">{children}</dd>
+      <dd className="ml-auto min-w-0 text-right font-semibold wrap-anywhere">{children}</dd>
     </div>
   );
 }
@@ -198,7 +198,7 @@ function Cancel({ pending, onConfirm }: { pending: boolean; onConfirm: () => voi
     );
   }
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <p>Yakin batal? Posisimu di antrean akan hilang.</p>
       <div className="flex flex-wrap gap-3">
         <Button variant="bahaya" pending={pending} onClick={onConfirm}>

@@ -97,7 +97,7 @@ export function Panel({ initial, ownBarberId, role }: Props) {
             )}
           </section>
 
-          <div className="bilah-bawah sticky bottom-0 z-10 -mx-5 grid gap-3 border-t border-tinta/12 bg-matras px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:mx-0 md:border-0 md:p-0">
+          <div className="bilah-bawah sticky bottom-0 z-10 -mx-5 grid grid-cols-1 gap-3 border-t border-tinta/12 bg-matras px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:mx-0 md:border-0 md:p-0">
             {error && (
               <p role="alert" className="font-semibold text-merah">
                 {error}
@@ -148,9 +148,9 @@ export function Panel({ initial, ownBarberId, role }: Props) {
           </div>
         </div>
 
-        <div className="grid content-start gap-7 pb-10">
+        <div className="grid grid-cols-1 content-start gap-7 pb-10">
           <section aria-labelledby="menunggu">
-            <div className="flex items-baseline justify-between gap-4 text-lg font-semibold">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-lg font-semibold">
               <h2 id="menunggu">Menunggu</h2>
               {waiting.length > 0 && <p className="tabular-nums">{waiting.length} orang</p>}
             </div>
@@ -172,9 +172,9 @@ export function Panel({ initial, ownBarberId, role }: Props) {
               </h2>
               <ul className="mt-2 divide-y divide-tinta/12 border-y border-tinta/12">
                 {skipped.map((t) => (
-                  <li key={t.id} className="flex items-center gap-4 py-2">
+                  <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
                     <span className="angka min-w-10 text-xl">{t.number}</span>
-                    <span className="min-w-0 flex-1 wrap-anywhere">{t.customerName}</span>
+                    <span className="min-w-0 flex-1 basis-24 wrap-anywhere">{t.customerName}</span>
                     <Button
                       variant="garis"
                       pending={pending}
@@ -240,7 +240,7 @@ function StatusSwitch({ barber, onChange }: { barber: PublicBarber; onChange: (s
 
 function NextTicket({ ticket }: { ticket: StaffTicket }) {
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-1 gap-2">
       <p className="text-redup">Kursi kosong. Berikutnya:</p>
       <div className="flex items-center gap-4">
         <span className="angka text-3xl leading-none">{ticket.number}</span>
@@ -314,9 +314,9 @@ function WaitingRow({ ticket, barbers, chosen, pending, onAction }: RowProps) {
   const name = preferred?.name ?? "Kapster pilihannya";
   return (
     <li className="py-3">
-      <div className={`flex items-center gap-4 ${mine ? "" : "text-redup"}`}>
+      <div className={`flex flex-wrap items-center gap-x-4 ${mine ? "" : "text-redup"}`}>
         <span className="angka min-w-10 text-xl">{ticket.number}</span>
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1 basis-24">
           <span className="block font-semibold wrap-anywhere">{ticket.customerName}</span>
           <span className="block text-sm text-redup">
             {ticket.serviceName}
@@ -328,7 +328,7 @@ function WaitingRow({ ticket, barbers, chosen, pending, onAction }: RowProps) {
             type="button"
             aria-label={`Batalkan nomor ${ticket.number}`}
             onClick={() => setAsking(true)}
-            className="min-h-12 shrink-0 text-sm font-semibold text-redup underline underline-offset-4 hover:text-merah"
+            className="ml-auto min-h-12 text-sm font-semibold text-redup underline underline-offset-4 hover:text-merah"
           >
             Batalkan
           </button>

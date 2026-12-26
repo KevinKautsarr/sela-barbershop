@@ -51,7 +51,7 @@ function Body({ data, activeToken, wanted }: { data: QueueSnapshot; activeToken:
   const [sent, setSent] = useState(false);
   if (activeToken) {
     return (
-      <div className="mt-4 grid gap-5 pb-10">
+      <div className="mt-4 grid grid-cols-1 gap-5 pb-10">
         <p>Kamu sudah punya nomor aktif di HP ini.</p>
         <Link href={`/t/${activeToken}`} className={buttonClass({ size: "lg" })}>
           Lihat nomormu

@@ -67,7 +67,7 @@ const sections = [
 function Hero({ shop }: { shop?: QueueSnapshot["shop"] }) {
   return (
     <div className="di-hijau flex min-h-svh flex-col bg-lapangan text-garis">
-      <header className="flex min-h-14 items-center gap-8 border-b-2 border-garis px-5 py-2 lg:px-10">
+      <header className="flex min-h-14 flex-wrap items-center gap-x-8 gap-y-1 border-b-2 border-garis px-5 py-2 lg:px-10">
         <span className="angka text-xl">Sela</span>
         {shop && (
           <nav aria-label="Bagian halaman" className="hidden gap-6 font-semibold md:flex">
