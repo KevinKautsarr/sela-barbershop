@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { admin, ids, must, noHorizontalScroll, resetDb, signInAs, taken } from "./helpers";
+import { admin, ids, must, noHorizontalScroll, resetDb, signInAs, taken, takeNumber } from "./helpers";
 
 test.beforeEach(() => resetDb());
 
@@ -100,4 +100,14 @@ test("saat tutup, papan tidak menjanjikan layanan", async ({ page }) => {
   await expect(page.getByRole("list", { name: "Semua kursi" }).getByRole("listitem").first()).toContainText("Tutup");
   await expect(page.getByText(/Dilayani dalam/)).toHaveCount(0);
   await expect(page.getByText("Siap", { exact: true })).toHaveCount(0);
+});
+
+test("yang sudah punya nomor ditawari nomornya, bukan nomor baru", async ({ page }) => {
+  await takeNumber(page);
+  const url = page.url();
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Ambil nomor" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Pilih / })).toHaveCount(0);
+  await page.getByRole("link", { name: "Lihat nomormu" }).first().click();
+  await expect(page).toHaveURL(url);
 });

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { getActiveTicketToken, getDeviceId } from "@/lib/device";
 import { getQueueSnapshot } from "@/lib/queue/snapshot";
 import type { QueueSnapshot } from "@/lib/queue/types";
 import { BarberList, ChairBoard, JoinButton, LiveQueue, QueueBadge, ServiceHint, ServiceList, WaitingBoard } from "./_landing/live-queue";
@@ -9,13 +10,17 @@ export const metadata: Metadata = { title: { absolute: "Sela Barbershop: potong 
 
 export default async function Page() {
   await connection();
-  const snapshot = await getQueueSnapshot().catch((error: unknown) => {
-    console.error("landing", error);
-    return null;
-  });
+  const deviceId = await getDeviceId();
+  const [snapshot, activeToken] = await Promise.all([
+    getQueueSnapshot().catch((error: unknown) => {
+      console.error("landing", error);
+      return null;
+    }),
+    deviceId ? getActiveTicketToken(deviceId).catch(() => null) : null,
+  ]);
 
   return (
-    <LiveQueue initial={snapshot}>
+    <LiveQueue initial={snapshot} activeToken={activeToken}>
       <Hero shop={snapshot?.shop} />
       <main>
         {snapshot && <Services initial={snapshot.services} />}

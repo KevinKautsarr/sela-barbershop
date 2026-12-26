@@ -12,14 +12,22 @@ import { useLive, type LiveData } from "@/lib/live/use-live";
 import { closedLabels, closedMessage, idleLabel, isResting } from "@/lib/queue/closed";
 import type { PublicBarber, PublicService, QueueSnapshot } from "@/lib/queue/types";
 
-type Live = LiveData<QueueSnapshot | null>;
+type Live = LiveData<QueueSnapshot | null> & {
+  /** Nomor yang masih aktif di HP ini. */
+  activeToken: string | null;
+};
 const LiveContext = createContext<Live | null>(null);
 const useQueue = () => use(LiveContext)!;
+/** Pilihan hanya bisa ditekan jika ujungnya memang nomor baru. */
+const useOpen = () => {
+  const { data, activeToken } = useQueue();
+  return data?.shop.closed === null && !activeToken;
+};
 
 /** Satu langganan untuk semua bagian live di landing. `initial` null jika database tidak bisa dihubungi. */
-export function LiveQueue({ initial, children }: { initial: QueueSnapshot | null; children: ReactNode }) {
+export function LiveQueue({ initial, activeToken, children }: { initial: QueueSnapshot | null; activeToken: string | null; children: ReactNode }) {
   const live = useLive<QueueSnapshot | null>("/api/queue", initial);
-  return <LiveContext value={live}>{children}</LiveContext>;
+  return <LiveContext value={{ ...live, activeToken }}>{children}</LiveContext>;
 }
 
 export function QueueBadge() {
@@ -48,12 +56,12 @@ export function WaitingBoard() {
 }
 
 export function JoinButton() {
-  const { data } = useQueue();
+  const { data, activeToken } = useQueue();
   const closed = data && closedMessage(data.shop);
-  if (closed) return <p className="text-lg font-semibold">{closed}</p>;
+  if (closed && !activeToken) return <p className="text-lg font-semibold">{closed}</p>;
   return (
-    <Link href="/antre" className={`${buttonClass({ variant: "kok", size: "lg" })} sm:min-w-64`}>
-      Ambil nomor
+    <Link href={activeToken ? `/t/${activeToken}` : "/antre"} className={`${buttonClass({ variant: "kok", size: "lg" })} sm:min-w-64`}>
+      {activeToken ? "Lihat nomormu" : "Ambil nomor"}
     </Link>
   );
 }
@@ -88,7 +96,7 @@ export function ChairBoard() {
 }
 
 export function ServiceHint() {
-  if (useQueue().data?.shop.closed !== null) return null;
+  if (!useOpen()) return null;
   return <p className="mt-3 max-w-[32ch] text-redup">Pilih satu, lalu tinggal isi nama untuk mengambil nomor.</p>;
 }
 
@@ -97,7 +105,7 @@ const rowLook = "flex items-center justify-between gap-6 py-5";
 /** Selama antrean dibuka, tiap baris membawa pilihannya ke halaman ambil nomor. */
 export function ServiceList({ initial }: { initial: PublicService[] }) {
   const { data } = useQueue();
-  const open = data?.shop.closed === null;
+  const open = useOpen();
   return (
     <ul className="divide-y divide-tinta/12 border-y border-tinta/12">
       {(data?.services ?? initial).map((s) => {
@@ -138,7 +146,7 @@ export function ServiceList({ initial }: { initial: PublicService[] }) {
 
 export function BarberList({ initial }: { initial: PublicBarber[] }) {
   const { data } = useQueue();
-  const open = data?.shop.closed === null;
+  const open = useOpen();
   return (
     <ul className="mt-7 divide-y-2 divide-lapangan border-2 border-lapangan bg-garis md:grid md:auto-cols-fr md:grid-flow-col md:divide-x-2 md:divide-y-0">
       {(data?.barbers ?? initial).map((b) => (
