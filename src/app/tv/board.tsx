@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { FlipNumber } from "@/components/flip-number";
+import { CallIcon } from "@/components/icons";
 import { LiveBadge } from "@/components/live-badge";
 import { StatusPill } from "@/components/status-pill";
 import { createChime, type Chime } from "@/lib/alert";
@@ -38,7 +39,8 @@ export function Board({ initial, qr }: { initial: QueueSnapshot; qr: string }) {
         <LiveBadge state={state} serverTime={data.serverTime} size="tv" />
         <div className="ml-auto flex items-center gap-8">
           {!armed && (
-            <Button variant="garis" size="lg" onClick={() => void chime.arm().then(() => setArmed(true), () => {})}>
+            <Button variant="garis" size="tv" onClick={() => void chime.arm().then(() => setArmed(true), () => {})}>
+              <CallIcon />
               Nyalakan suara
             </Button>
           )}

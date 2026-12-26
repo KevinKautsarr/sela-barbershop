@@ -121,3 +121,12 @@ test("nomor berikutnya tampil berurutan", async ({ page }) => {
   await page.goto("/tv");
   await expect(page.getByRole("list", { name: "Berikutnya" }).getByRole("listitem")).toHaveText(["2", "3"]);
 });
+
+test("tombol suara terbaca dari jauh dan hilang setelah menyala", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/tv");
+  const sound = page.getByRole("button", { name: "Nyalakan suara" });
+  expect(await sound.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(26);
+  await sound.click();
+  await expect(sound).toHaveCount(0);
+});
