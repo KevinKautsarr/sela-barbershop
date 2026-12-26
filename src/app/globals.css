@@ -37,6 +37,11 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  /* Isian yang mendapat fokus berhenti di atas bilah tombol, bukan di baliknya. */
+  html:has(.bilah-bawah) {
+    scroll-padding-bottom: 10.5rem;
+  }
+
   h1,
   h2,
   h3 {

@@ -86,7 +86,7 @@ export function Panel({ initial, ownBarberId, role }: Props) {
             )}
           </section>
 
-          <div className="sticky bottom-0 z-10 -mx-5 grid gap-3 border-t border-tinta/12 bg-matras px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:mx-0 md:border-0 md:p-0">
+          <div className="bilah-bawah sticky bottom-0 z-10 -mx-5 grid gap-3 border-t border-tinta/12 bg-matras px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:mx-0 md:border-0 md:p-0">
             {error && (
               <p role="alert" className="font-semibold text-merah">
                 {error}

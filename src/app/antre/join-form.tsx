@@ -126,7 +126,7 @@ export function JoinForm({ data, wanted, onSend }: Props) {
         </details>
       </div>
 
-      <div className="sticky bottom-0 -mx-5 border-t border-tinta/12 bg-matras px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:mx-0 lg:px-0">
+      <div className="bilah-bawah sticky bottom-0 -mx-5 border-t border-tinta/12 bg-matras px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:mx-0 lg:px-0">
         {state.formError && (
           <p role="alert" className="mb-2 font-semibold text-merah">
             {state.formError}

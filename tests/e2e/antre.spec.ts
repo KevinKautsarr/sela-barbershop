@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { admin, ids, must, noHorizontalScroll, resetDb, taken, takeNumber } from "./helpers";
 
 test.beforeEach(() => resetDb());
@@ -225,3 +225,34 @@ test("tautan dengan pilihan yang tidak dikenal atau tidak siap memakai bawaan", 
   await expect(page.getByRole("radio", { name: /^Potong 30/ })).toBeChecked();
   await expect(page.getByRole("radio", { name: /^Siapa saja/ })).toBeChecked();
 });
+
+/** Bilah bawah menutupi sebagian layar; yang di baliknya tidak terbaca. */
+async function aboveBar(page: Page, target: Locator) {
+  const [box, bar] = await Promise.all([target.boundingBox(), page.getByTestId("ringkasan").locator("..").boundingBox()]);
+  return box!.y >= 0 && box!.y + box!.height <= bar!.y;
+}
+
+test("nama kosong: isian dan pesannya tidak tertutup bilah bawah", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/antre");
+  await expect(page.getByText("Langsung")).toBeVisible();
+  // Posisi gulir saat isian nama persis berada di balik bilah.
+  await page.getByLabel("Nama panggilan").evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - innerHeight + 60));
+  await page.getByRole("button", { name: "Ambil nomor" }).click();
+  await expect(page.getByLabel("Nama panggilan")).toBeFocused();
+  await expect.poll(() => aboveBar(page, page.getByLabel("Nama panggilan"))).toBe(true);
+  await expect.poll(() => aboveBar(page, page.getByText("Isi nama panggilan, maksimal 40 karakter."))).toBe(true);
+});
+
+for (const height of [844, 664]) {
+  test(`fokus keyboard tidak pernah tertutup bilah bawah di tinggi ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height });
+    await page.goto("/antre");
+    await expect(page.getByText("Langsung")).toBeVisible();
+    for (const target of [page.getByRole("radio", { name: /^Potong 30/ }), page.getByRole("radio", { name: /^Siapa saja/ }), page.getByLabel("Nama panggilan"), page.getByText("Tambah WhatsApp atau catatan")]) {
+      do await page.keyboard.press("Tab");
+      while (!(await target.evaluate((el) => el === document.activeElement)));
+      await expect.poll(() => aboveBar(page, target)).toBe(true);
+    }
+  });
+}

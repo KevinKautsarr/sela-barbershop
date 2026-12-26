@@ -17,7 +17,7 @@ type Props = {
 };
 
 const control =
-  "min-h-12 w-full rounded-kontrol border border-tepi bg-garis px-3.5 py-2.5 text-base text-tinta caret-lapangan placeholder:text-redup hover:border-tinta aria-invalid:border-merah aria-invalid:ring-1 aria-invalid:ring-merah";
+  "scroll-mt-24 scroll-mb-10 min-h-12 w-full rounded-kontrol border border-tepi bg-garis px-3.5 py-2.5 text-base text-tinta caret-lapangan placeholder:text-redup hover:border-tinta aria-invalid:border-merah aria-invalid:ring-1 aria-invalid:ring-merah";
 
 export function Field({ label, labelHiddenOnWide = false, hint, error, children }: Props) {
   const id = useId();
