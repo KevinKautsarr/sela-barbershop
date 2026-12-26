@@ -231,3 +231,14 @@ test("nama pelanggan tanpa HP berhenti di 40 huruf", async ({ page }) => {
   await name.pressSequentially("a".repeat(45));
   await expect(name).toHaveValue("a".repeat(40));
 });
+
+test("kata sandi bisa dilihat sebelum masuk", async ({ page }) => {
+  await page.goto("/masuk");
+  const password = page.getByLabel("Kata sandi");
+  await password.fill("bukan-sandi-asli");
+  await page.getByRole("button", { name: "Lihat sandi" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(password).toHaveValue("bukan-sandi-asli");
+  await page.getByRole("button", { name: "Tutup sandi" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+});
