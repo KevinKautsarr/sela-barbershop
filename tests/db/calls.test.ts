@@ -146,3 +146,51 @@ describe("perubahan status", () => {
     }
   });
 });
+
+describe("mengurungkan selesai", () => {
+  async function finished() {
+    const rian = await signInAs("rian");
+    const ticket = await taken();
+    await call(rian, ids.rian);
+    expect(await move(rian, ticket.id, "start")).toBeNull();
+    const { started_at } = (await reload(ticket.id)) as Ticket & { started_at: string };
+    expect(await move(rian, ticket.id, "finish")).toBeNull();
+    return { rian, ticket, started_at };
+  }
+
+  test("kembali dilayani dengan waktu mulai yang sama", async () => {
+    const { rian, ticket, started_at } = await finished();
+    expect(await move(rian, ticket.id, "reopen")).toBeNull();
+    expect(await reload(ticket.id)).toMatchObject({ status: "serving", barber_id: ids.rian, started_at, finished_at: null });
+  });
+
+  test("hanya dalam dua menit", async () => {
+    const { rian, ticket } = await finished();
+    must(await admin.from("tickets").update({ finished_at: new Date(Date.now() - 121_000).toISOString() }).eq("id", ticket.id).select());
+    expect(await move(rian, ticket.id, "reopen")).toBe("INVALID_TRANSITION");
+  });
+
+  test("ditolak jika kursinya sudah terisi lagi", async () => {
+    const { rian, ticket } = await finished();
+    await taken();
+    await call(rian, ids.rian);
+    expect(await move(rian, ticket.id, "reopen")).toBe("BARBER_BUSY");
+    expect((await reload(ticket.id)).status).toBe("done");
+  });
+
+  test("kapster lain tidak bisa", async () => {
+    const { ticket } = await finished();
+    expect(await move(await signInAs("bayu"), ticket.id, "reopen")).toBe("NOT_STAFF");
+  });
+
+  test("ditolak jika pelanggannya sudah mengambil nomor baru", async () => {
+    const rian = await signInAs("rian");
+    const device = crypto.randomUUID();
+    const ticket = await taken({ device });
+    await call(rian, ids.rian);
+    await move(rian, ticket.id, "start");
+    await move(rian, ticket.id, "finish");
+    await taken({ device });
+    expect(await move(rian, ticket.id, "reopen")).toBe("ALREADY_QUEUED");
+  });
+});

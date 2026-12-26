@@ -209,3 +209,17 @@ test("kursi kosong menampilkan siapa yang akan dipanggil kursi itu", async ({ pa
   await expect(page.getByRole("button", { name: "Mulai" })).toBeVisible();
   await expect(current(page)).toContainText("Tono");
 });
+
+test("selesai yang tertekan tidak sengaja bisa diurungkan", async ({ page }) => {
+  const ticket = await taken({ name: "Sari" });
+  await login(page, "rian");
+  await page.getByRole("button", { name: "Panggil berikutnya" }).click();
+  await page.getByRole("button", { name: "Mulai" }).click();
+  await page.getByRole("button", { name: "Selesai" }).click();
+  await expect(page.getByText("Nomor 1 selesai.")).toBeVisible();
+  await page.getByRole("button", { name: "Urungkan" }).click();
+  await expect(page.getByRole("button", { name: "Selesai" })).toBeVisible();
+  await expect(current(page)).toContainText("Sari");
+  await expect(page.getByText("Nomor 1 selesai.")).toHaveCount(0);
+  expect((await reload(ticket.id)).status).toBe("serving");
+});

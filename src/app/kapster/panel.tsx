@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { Button } from "@/components/button";
 import { LiveBadge } from "@/components/live-badge";
 import { StaffHeader, StaffLink } from "@/components/staff-header";
@@ -13,6 +13,9 @@ import type { ActionResult, BarberStatus, PublicBarber } from "@/lib/queue/types
 import { callNextAction, setStatusAction, transitionAction } from "./actions";
 import { WalkInForm } from "./walk-in-form";
 
+/** Sama dengan batas 'reopen' di database. */
+const UNDO_MS = 2 * 60_000;
+
 type Props = { initial: StaffQueue; ownBarberId: string | null; role: StaffRole };
 
 export function Panel({ initial, ownBarberId, role }: Props) {
@@ -20,6 +23,13 @@ export function Panel({ initial, ownBarberId, role }: Props) {
   const [chosen, setChosen] = useState(ownBarberId ?? initial.barbers[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [finished, setFinished] = useState<StaffTicket | null>(null);
+
+  useEffect(() => {
+    if (!finished) return;
+    const timer = setTimeout(() => setFinished(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [finished]);
 
   const barber = data.barbers.find((b) => b.id === chosen) ?? null;
   const current = data.tickets.find((t) => t.barberId === chosen && (t.status === "called" || t.status === "serving"));
@@ -28,12 +38,13 @@ export function Panel({ initial, ownBarberId, role }: Props) {
   // Aturan yang sama dengan call_next di database.
   const next = waiting.find((t) => t.preferredBarberId === null || t.preferredBarberId === chosen);
 
-  function run(action: () => Promise<ActionResult>) {
+  function run(action: () => Promise<ActionResult>, justFinished: StaffTicket | null = null) {
     setError(null);
     startTransition(async () => {
       try {
         const result = await action();
-        if (!result.ok) setError(result.message);
+        if (result.ok) setFinished(justFinished);
+        else setError(result.message);
       } catch {
         setError(queueErrorMessage("UNKNOWN"));
       }
@@ -104,11 +115,23 @@ export function Panel({ initial, ownBarberId, role }: Props) {
             {!current && barber && barber.status !== "available" && (
               <p className="text-redup">Ubah status ke Siap untuk memanggil.</p>
             )}
+            {!current && finished?.barberId === chosen && (
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <p role="status">Nomor {finished.number} selesai.</p>
+                <Button variant="garis" pending={pending} onClick={() => run(() => transitionAction(finished.id, "reopen"))}>
+                  Urungkan
+                </Button>
+              </div>
+            )}
             {current ? (
               <Button
                 size="kapster"
                 pending={pending}
-                onClick={() => run(() => transitionAction(current.id, current.status === "called" ? "start" : "finish"))}
+                onClick={() =>
+                  current.status === "called"
+                    ? run(() => transitionAction(current.id, "start"))
+                    : run(() => transitionAction(current.id, "finish"), current)
+                }
               >
                 {current.status === "called" ? "Mulai" : "Selesai"}
               </Button>

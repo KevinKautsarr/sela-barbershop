@@ -21,7 +21,7 @@ export async function callNextAction(barberId: string) {
   return run("select id from public.call_next($1)", [barberId]);
 }
 
-export type TicketAction = "start" | "finish" | "skip" | "return" | "requeue" | "release" | "cancel";
+export type TicketAction = "start" | "finish" | "reopen" | "skip" | "return" | "requeue" | "release" | "cancel";
 export async function transitionAction(ticketId: string, action: TicketAction) {
   return run("select id from public.transition_ticket($1, $2)", [ticketId, action]);
 }
