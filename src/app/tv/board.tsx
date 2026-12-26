@@ -78,7 +78,8 @@ export function Board({ initial, qr }: { initial: QueueSnapshot; qr: string }) {
       <footer className="flex items-center gap-8 border-t-2 border-garis bg-lapangan px-[3vw] py-[1.5vh]">
         <p className="text-[clamp(1.25rem,1.8vw,2.25rem)] font-semibold">Berikutnya</p>
         <ol aria-label="Berikutnya" className="flex min-w-0 flex-1 flex-wrap gap-x-[3vw]">
-          {data.nextNumbers.map((n) => (
+          {/* Siapa saja yang segera dipanggil. Diurutkan karena urutan perkiraan terlihat seperti salah hitung. */}
+          {data.nextNumbers.toSorted((a, b) => a - b).map((n) => (
             <li key={n} className="angka text-[clamp(2.5rem,4vw,5rem)] leading-none">
               {n}
             </li>

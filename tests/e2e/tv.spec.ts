@@ -111,3 +111,13 @@ test("tutup tetapi masih ada yang menunggu: panggilan tetap berjalan", async ({ 
   await expect(page.getByRole("list", { name: "Berikutnya" })).toContainText("1");
   await expect(page.getByText("Scan untuk ambil nomor")).toHaveCount(0);
 });
+
+test("nomor berikutnya tampil berurutan", async ({ page }) => {
+  must(await admin.from("barbers").update({ status: "off" }).eq("id", ids.dimas).select());
+  await taken();
+  await call("rian", ids.rian);
+  await taken({ barber: ids.rian });
+  await taken({ barber: ids.bayu });
+  await page.goto("/tv");
+  await expect(page.getByRole("list", { name: "Berikutnya" }).getByRole("listitem")).toHaveText(["2", "3"]);
+});
