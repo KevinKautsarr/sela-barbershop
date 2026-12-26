@@ -58,12 +58,12 @@ export function Panel({ initial, ownBarberId, role }: Props) {
         {role === "owner" && <StaffLink href="/kelola">Kelola</StaffLink>}
       </StaffHeader>
 
-      <main className="mx-auto grid w-full max-w-6xl flex-1 content-start gap-7 px-5 pt-5 md:grid-cols-2 md:gap-10 md:pt-8">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 content-start gap-7 px-5 pt-5 md:grid-cols-2 md:gap-10 md:pt-8">
         <h1 className="sr-only">Panel kapster</h1>
-        <div className="grid content-start gap-5">
-          <div className="grid gap-4">
+        <div className="grid grid-cols-1 content-start gap-5">
+          <div className="grid grid-cols-1 gap-4">
             {ownBarberId === null ? (
-              <label className="grid gap-1.5 font-semibold">
+              <label className="grid grid-cols-1 gap-1.5 font-semibold">
                 Bertindak untuk
                 <select
                   value={chosen}
@@ -210,13 +210,13 @@ function StatusSwitch({ barber, onChange }: { barber: PublicBarber; onChange: (s
   const [shown, setShown] = useOptimistic(barber.status);
   const [, startTransition] = useTransition();
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="sr-only">Status {barber.name}</legend>
-      <div className="grid grid-cols-3 divide-x divide-tepi overflow-hidden rounded-kontrol border border-tepi bg-garis">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-px overflow-hidden rounded-kontrol border border-tepi bg-tepi">
         {statuses.map(({ value, label }) => (
           <label
             key={value}
-            className="relative flex min-h-12 cursor-pointer items-center justify-center font-semibold transition-colors duration-180 not-has-checked:hover:bg-matras has-checked:bg-lapangan has-checked:text-garis has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-biru"
+            className="relative flex min-h-12 cursor-pointer items-center justify-center bg-garis font-semibold transition-colors duration-180 not-has-checked:hover:bg-matras has-checked:bg-lapangan has-checked:text-garis has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-biru"
           >
             <input
               type="radio"
@@ -255,8 +255,8 @@ function NextTicket({ ticket }: { ticket: StaffTicket }) {
 
 function CurrentTicket({ ticket }: { ticket: StaffTicket }) {
   return (
-    <div className="grid gap-3">
-      <div className="flex items-start justify-between gap-4">
+    <div className="grid grid-cols-1 gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <span className="angka text-[4rem] leading-none">{ticket.number}</span>
         <StatusPill status={ticket.status} />
       </div>
@@ -286,7 +286,7 @@ function CalledActions({ late, grace, pending, onSkip, onReturn }: CalledProps) 
   return (
     <>
       {overdue && <p className="font-semibold text-merah">Sudah dipanggil {late} menit.</p>}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
         <Button variant={overdue ? "bahaya" : "garis"} pending={pending} onClick={onSkip}>
           Belum datang
         </Button>

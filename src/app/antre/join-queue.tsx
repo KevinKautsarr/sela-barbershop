@@ -21,7 +21,7 @@ export function JoinQueue({ initial, activeToken, wanted }: Props) {
     <CourtPage
       court={
         <Court badge={<LiveBadge state={state} serverTime={data.serverTime} />}>
-          <div className="flex items-end gap-4">
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
             <FlipNumber value={data.waitingCount} label="menunggu" />
             <p className="pb-1 text-xl font-semibold" aria-hidden="true">
               menunggu

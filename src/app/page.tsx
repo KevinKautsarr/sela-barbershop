@@ -72,7 +72,7 @@ function Hero({ shop }: { shop?: QueueSnapshot["shop"] }) {
         </span>
       </header>
       {/* Garis tengah lapangan: janji di satu sisi, papan skor yang sama dengan TV toko di sisi lain. */}
-      <div className="grid flex-1 grid-rows-[1fr_auto] lg:grid-cols-[1.45fr_1fr] lg:grid-rows-none">
+      <div className="grid flex-1 grid-cols-1 grid-rows-[1fr_auto] lg:grid-cols-[1.45fr_1fr] lg:grid-rows-none">
         <div className="flex flex-col justify-between gap-8 px-5 py-7 lg:border-r-2 lg:border-garis lg:px-10 lg:py-10">
           {shop && (
             <p className="text-lg font-semibold">
@@ -80,8 +80,8 @@ function Hero({ shop }: { shop?: QueueSnapshot["shop"] }) {
               <span className="block font-normal">{shop.address}</span>
             </p>
           )}
-          <div className="grid gap-7 sm:justify-items-start lg:gap-10">
-            <h1 className="angka max-w-[13ch] text-4xl sm:text-[9vw] lg:text-[clamp(3.25rem,5.6vw,5.75rem)] leading-[0.98] tracking-[-0.02em]">
+          <div className="grid grid-cols-1 gap-7 sm:justify-items-start lg:gap-10">
+            <h1 className="angka max-w-[13ch] text-[min(2.25rem,15vw)] sm:text-[9vw] lg:text-[clamp(3.25rem,5.6vw,5.75rem)] leading-[0.98] tracking-[-0.02em]">
               Potong rambut, tanpa nunggu di tempat.
             </h1>
             <JoinButton />
@@ -102,7 +102,7 @@ function Services({ initial }: { initial: QueueSnapshot["services"] }) {
   return (
     <section
       aria-labelledby="layanan"
-      className="mx-auto grid max-w-6xl gap-x-16 gap-y-6 px-5 py-16 lg:grid-cols-[1fr_1.6fr] lg:px-10 lg:py-28"
+      className="mx-auto grid max-w-6xl grid-cols-1 gap-x-16 gap-y-6 px-5 py-16 lg:grid-cols-[1fr_1.6fr] lg:px-10 lg:py-28"
     >
       <div>
         <h2 id="layanan" className="angka scroll-mt-8 text-3xl leading-tight">
@@ -129,7 +129,7 @@ function Steps() {
         <h2 id="cara" className="angka text-3xl leading-tight">
           Cara antre
         </h2>
-        <ol className="mt-9 grid md:grid-cols-[1fr_2fr_1fr]">
+        <ol className="mt-9 grid grid-cols-1 md:grid-cols-[1fr_2fr_1fr]">
           {steps.map(({ title, text }, i) => (
             <li key={title} className={`relative pb-8 pl-9 before:absolute before:top-1 before:bottom-0 before:left-[9px] before:w-0.5 before:translate-y-1 before:bg-lapangan last:pb-0 last:before:hidden md:border-t-2 md:border-lapangan md:pt-8 md:pr-8 md:pb-0 md:pl-0 md:before:hidden md:last:border-transparent ${i === 1 ? "pb-24" : ""}`}>
               <span
@@ -149,14 +149,14 @@ function Steps() {
 function Visit({ shop }: { shop?: QueueSnapshot["shop"] }) {
   return (
     <section aria-labelledby="lokasi" className="di-hijau bg-lapangan-tua text-garis">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 lg:items-end lg:grid-cols-[1.6fr_1fr] lg:px-10 lg:py-28">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-5 py-16 lg:items-end lg:grid-cols-[1.6fr_1fr] lg:px-10 lg:py-28">
         <div>
           <h2 id="lokasi" className="scroll-mt-8 text-xl font-semibold">
             Lokasi dan jam buka
           </h2>
           {shop && (
             <>
-              <p className="angka mt-4 text-[clamp(2.25rem,7vw,5rem)] leading-none whitespace-nowrap">
+              <p className="angka mt-4 text-[min(5rem,max(2.25rem,7vw),11vw)] leading-none whitespace-nowrap">
                 {shop.openTime}–{shop.closeTime}
               </p>
               <p className="mt-5 text-lg">Setiap hari, {shop.address}</p>

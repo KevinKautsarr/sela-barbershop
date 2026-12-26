@@ -17,7 +17,8 @@
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
   --text-2xl: 1.75rem;
-  --text-3xl: 2.25rem;
+  /* Dibatasi lebar layar, supaya kata panjang tidak terpotong saat teks diperbesar. */
+  --text-3xl: min(2.25rem, 11vw);
 
   --radius-kartu: 4px;
   --radius-kontrol: 10px;
@@ -82,11 +83,15 @@
     line-height: 0;
   }
   .angka-hp {
-    font-size: 6rem;
+    font-size: min(6rem, 48vw);
+  }
+  .angka-hp[data-panjang] {
+    font-size: min(6rem, 32vw);
   }
   @media (min-width: 64rem) {
-    .angka-hp {
-      font-size: 10rem;
+    .angka-hp,
+    .angka-hp[data-panjang] {
+      font-size: min(10rem, 19vw);
     }
   }
   .angka-tv {

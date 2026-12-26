@@ -80,7 +80,7 @@ export function TicketLive({ token, initial }: { token: string; initial: TicketV
             </h1>
           ) : (
             <h1
-              className={`angka mt-4 max-w-[14ch] leading-[1.05] tracking-[-0.01em] ${data.status === "called" ? "text-[clamp(2.5rem,12vw,4.5rem)]" : "text-3xl lg:text-[3.5rem]"}`}
+              className={`angka mt-4 max-w-[14ch] leading-[1.05] tracking-[-0.01em] ${data.status === "called" ? "text-[min(12vw,4.5rem)]" : "text-3xl lg:text-[3.5rem]"}`}
             >
               {/* "Kursi 3" tidak boleh terpisah baris. */}
               {headline.replace(/Kursi (\d)/, "Kursi\u00a0$1")}

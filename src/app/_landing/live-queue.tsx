@@ -81,13 +81,21 @@ export function ChairBoard() {
       {data.barbers.map((b) => (
         <li
           key={b.id}
-          className="grid min-h-13 grid-cols-[4rem_1fr_auto_7rem] items-center gap-x-3 px-5 py-2 lg:min-h-18 lg:px-10 lg:text-lg"
+          className="flex min-h-13 flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2 lg:min-h-18 lg:px-10 lg:text-lg"
         >
-          <span>Kursi {b.chairNo}</span>
-          <span className="truncate font-semibold">{b.name}</span>
-          <span className="angka text-2xl leading-none">{b.current?.number}</span>
-          <span className="justify-self-end">
-            {b.current ? <StatusPill status={b.current.status} /> : idleLabel(b, isResting(data), "Siap")}
+          <span className="min-w-16">Kursi {b.chairNo}</span>
+          <span className="min-w-0 flex-1 truncate font-semibold">{b.name}</span>
+          <span className="ml-auto flex items-center gap-x-3">
+            {b.current ? (
+              <>
+                <span className="angka text-2xl leading-none">{b.current.number}</span>
+                <span className="flex min-w-28 justify-end">
+                  <StatusPill status={b.current.status} />
+                </span>
+              </>
+            ) : (
+              idleLabel(b, isResting(data), "Siap")
+            )}
           </span>
         </li>
       ))}
@@ -100,7 +108,7 @@ export function ServiceHint() {
   return <p className="mt-3 max-w-[32ch] text-redup">Pilih satu, lalu tinggal isi nama untuk mengambil nomor.</p>;
 }
 
-const rowLook = "flex items-center justify-between gap-6 py-5";
+const rowLook = "flex flex-wrap items-center justify-between gap-6 py-5";
 
 /** Selama antrean dibuka, tiap baris membawa pilihannya ke halaman ambil nomor. */
 export function ServiceList({ initial }: { initial: PublicService[] }) {
@@ -111,11 +119,11 @@ export function ServiceList({ initial }: { initial: PublicService[] }) {
       {(data?.services ?? initial).map((s) => {
         const content = (
           <>
-            <span className="min-w-0">
+            <span className="min-w-0 flex-1 basis-32">
               <span className="block text-xl font-semibold wrap-anywhere">{s.name}</span>
               <span className="text-redup">{s.durationMin} menit</span>
             </span>
-            <span className="flex shrink-0 items-center gap-4 text-xl font-semibold tabular-nums">
+            <span className="ml-auto flex items-center gap-4 text-xl font-semibold tabular-nums">
               {formatIdr(s.priceIdr)}
               {open && (
                 <span className="text-lapangan transition-transform duration-180 group-hover:translate-x-1">

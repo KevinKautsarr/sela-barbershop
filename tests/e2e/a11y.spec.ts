@@ -85,3 +85,19 @@ test("pengaturan pemilik", async ({ browser }) => {
   }
   await page.context().close();
 });
+
+test("teks diperbesar 200% tidak terpotong ke samping", async ({ page, browser }) => {
+  const called = await taken();
+  await call();
+  const mine = await taken();
+  const staff = await staffPage(browser, "owner");
+  for (const [view, path] of [
+    [page, "/"], [page, "/antre"], [page, "/masuk"], [page, "/tidak-ada"], [page, `/t/${called.token}`], [page, `/t/${mine.token}`],
+    [staff, "/kapster"], [staff, "/kelola/layanan"], [staff, "/kelola/toko"],
+  ] as const) {
+    await view.goto(path);
+    await view.addStyleTag({ content: "html{font-size:200%}" });
+    expect(await view.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0);
+  }
+  await staff.context().close();
+});

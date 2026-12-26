@@ -65,7 +65,7 @@ export function JoinForm({ data, wanted, onSend }: Props) {
   }
 
   return (
-    <form ref={form} action={action} onSubmit={submit} onChange={readPicked} noValidate className="mt-5 grid gap-7">
+    <form ref={form} action={action} onSubmit={submit} onChange={readPicked} noValidate className="mt-5 grid grid-cols-1 gap-7">
       <ChoiceGroup legend="Layanan" error={errors.service}>
         {data.services.map((s) => (
           <Choice
