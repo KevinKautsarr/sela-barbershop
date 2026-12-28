@@ -10,6 +10,13 @@ const messages = {
   BARBER_BUSY: "Selesaikan pelanggan sekarang dulu.",
   INVALID_TRANSITION: "Status nomor ini sudah berubah. Lihat data terbaru.",
   NOT_FOUND: "Nomor tidak ditemukan.",
+  OUT_OF_STOCK: "Stok tidak cukup. Periksa jumlah produk.",
+  NOT_PAYABLE: "Nomor ini belum selesai dilayani.",
+  ALREADY_PAID: "Nomor ini sudah dibayar.",
+  CASH_TOO_LOW: "Uang diterima kurang dari total.",
+  EMPTY_SALE: "Pilih nomor atau produk dulu.",
+  INVALID_ITEM: "Ada produk yang tidak bisa dijual. Muat ulang daftar.",
+  KEY_REUSED: "Pembayaran sebelumnya sudah tercatat. Periksa daftar transaksi sebelum mencatat lagi.",
   UNKNOWN: "Belum berhasil. Coba lagi.",
 } as const;
 

@@ -3,7 +3,7 @@ import { admin, ids, must, nobody, resetDb, signInAs } from "./helpers";
 
 beforeEach(() => resetDb());
 
-test.each(["tickets", "staff", "barbers", "services", "shop_settings"])("tanpa identitas, %s tampak kosong", async (table) => {
+test.each(["tickets", "staff", "barbers", "services", "shop_settings", "products"])("tanpa identitas, %s tampak kosong", async (table) => {
   expect(must(await admin.from("staff").select("role")).length).toBeGreaterThan(0);
   expect(must(await nobody.from(table).select("*"))).toEqual([]);
 });
@@ -36,6 +36,7 @@ const staffFunctions: [string, Record<string, unknown>][] = [
   ["call_next", { p_barber_id: uuid }],
   ["transition_ticket", { p_ticket_id: uuid, p_action: "start" }],
   ["set_barber_status", { p_barber_id: uuid, p_status: "off" }],
+  ["void_sale", { p_sale_id: uuid }],
 ];
 
 test.each(staffFunctions)("tanpa identitas ditolak memanggil %s", async (name, args) => {

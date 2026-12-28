@@ -19,6 +19,9 @@ export const ids = {
   rian: "20000000-0000-4000-8000-000000000001",
   bayu: "20000000-0000-4000-8000-000000000002",
   dimas: "20000000-0000-4000-8000-000000000003",
+  pomade: "30000000-0000-4000-8000-000000000001",
+  tonic: "30000000-0000-4000-8000-000000000002",
+  clay: "30000000-0000-4000-8000-000000000003",
 } as const;
 
 export type StaffLogin = "owner" | "kasir" | "rian" | "bayu" | "dimas";
@@ -44,6 +47,9 @@ export function must<T>(result: { data: T; error: { message: string } | null }):
 }
 
 export async function resetDb(shop: Record<string, unknown> = {}) {
+  // Transaksi merujuk nomor, jadi dihapus lebih dulu.
+  must(await admin.from("sale_items").delete());
+  must(await admin.from("sales").delete());
   must(await admin.from("tickets").delete().gte("number", 0).select("id"));
   must(await admin.from("daily_counters").delete().gte("last_number", 0).select());
   must(await admin.from("login_attempts").delete());
@@ -55,6 +61,9 @@ export async function resetDb(shop: Record<string, unknown> = {}) {
   must(await admin.from("barbers").update({ status: "available", is_active: true, commission_pct: 40 }).gte("chair_no", 0).select("id"));
   must(await admin.from("services").update({ is_active: true }).gte("sort", 0).select("id"));
   must(await admin.from("services").update({ price_idr: 45000, duration_min: 30 }).eq("id", ids.potong).select("id"));
+  must(await admin.from("products").delete().notIn("id", [ids.pomade, ids.tonic, ids.clay]));
+  must(await admin.from("products").update({ stock: 10, is_active: true }));
+  must(await admin.from("products").update({ name: "Pomade", price_idr: 85000 }).eq("id", ids.pomade));
   // Buka 24 jam supaya hasil tes tidak bergantung pada jam dijalankan.
   must(
     await admin
