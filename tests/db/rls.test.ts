@@ -37,6 +37,7 @@ const staffFunctions: [string, Record<string, unknown>][] = [
   ["transition_ticket", { p_ticket_id: uuid, p_action: "start" }],
   ["set_barber_status", { p_barber_id: uuid, p_status: "off" }],
   ["void_sale", { p_sale_id: uuid }],
+  ["adjust_stock", { p_product_id: uuid, p_delta: 1 }],
 ];
 
 test.each(staffFunctions)("tanpa identitas ditolak memanggil %s", async (name, args) => {

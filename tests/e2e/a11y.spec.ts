@@ -92,7 +92,7 @@ test("kasir dengan nomor terpilih dan kesalahan", async ({ browser }) => {
 
 test("pengaturan pemilik", async ({ browser }) => {
   const page = await staffPage(browser, "owner");
-  for (const path of ["layanan", "kapster", "toko", "qr"]) {
+  for (const path of ["layanan", "produk", "kapster", "toko", "qr"]) {
     await page.goto(`/kelola/${path}`);
     await check(page);
   }
@@ -106,7 +106,7 @@ test("teks diperbesar 200% tidak terpotong ke samping", async ({ page, browser }
   const staff = await staffPage(browser, "owner");
   for (const [view, path] of [
     [page, "/"], [page, "/antre"], [page, "/masuk"], [page, "/tidak-ada"], [page, `/t/${called.token}`], [page, `/t/${mine.token}`],
-    [staff, "/kapster"], [staff, "/kelola/layanan"], [staff, "/kelola/toko"], [staff, "/kasir"],
+    [staff, "/kapster"], [staff, "/kelola/layanan"], [staff, "/kelola/toko"], [staff, "/kelola/produk"], [staff, "/kasir"],
   ] as const) {
     // Lebih sempit dari HP biasa, karena lebar huruf berbeda beberapa piksel antar sistem.
     await view.setViewportSize({ width: 360, height: 800 });
