@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const tabs = [
+  { href: "/kelola/laporan", label: "Laporan" },
   { href: "/kelola/layanan", label: "Layanan" },
   { href: "/kelola/produk", label: "Produk" },
   { href: "/kelola/kapster", label: "Kapster" },

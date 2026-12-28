@@ -4,6 +4,18 @@ import { admin, ids, must, resetDb, signInAs, staffPage, taken } from "./helpers
 
 test.beforeEach(() => resetDb());
 
+/** Satu nomor yang sudah dibayar, supaya laporan punya isi. */
+async function sold() {
+  const ticket = await taken({ name: "Dibayar" });
+  must(await admin.from("tickets").update({ status: "done", barber_id: ids.rian }).eq("id", ticket.id));
+  must(
+    await (await signInAs("kasir")).rpc("checkout", {
+      p_ticket_id: ticket.id, p_products: JSON.stringify([{ product_id: ids.pomade, qty: 1 }]), p_method: "qris",
+      p_cash_received: null, p_idempotency_key: crypto.randomUUID(),
+    }),
+  );
+}
+
 async function check(page: Page) {
   // Warna yang sedang bertransisi bukan keadaan yang dibaca orang.
   await page.waitForTimeout(250);
@@ -91,8 +103,9 @@ test("kasir dengan nomor terpilih dan kesalahan", async ({ browser }) => {
 });
 
 test("pengaturan pemilik", async ({ browser }) => {
+  await sold();
   const page = await staffPage(browser, "owner");
-  for (const path of ["layanan", "produk", "kapster", "toko", "qr"]) {
+  for (const path of ["laporan", "laporan?rentang=7-hari", "layanan", "produk", "kapster", "toko", "qr"]) {
     await page.goto(`/kelola/${path}`);
     await check(page);
   }
@@ -100,13 +113,14 @@ test("pengaturan pemilik", async ({ browser }) => {
 });
 
 test("teks diperbesar 200% tidak terpotong ke samping", async ({ page, browser }) => {
+  await sold();
   const called = await taken();
   await call();
   const mine = await taken();
   const staff = await staffPage(browser, "owner");
   for (const [view, path] of [
     [page, "/"], [page, "/antre"], [page, "/masuk"], [page, "/tidak-ada"], [page, `/t/${called.token}`], [page, `/t/${mine.token}`],
-    [staff, "/kapster"], [staff, "/kelola/layanan"], [staff, "/kelola/toko"], [staff, "/kelola/produk"], [staff, "/kasir"],
+    [staff, "/kapster"], [staff, "/kelola/layanan"], [staff, "/kelola/toko"], [staff, "/kelola/produk"], [staff, "/kelola/laporan?rentang=7-hari"], [staff, "/kasir"],
   ] as const) {
     // Lebih sempit dari HP biasa, karena lebar huruf berbeda beberapa piksel antar sistem.
     await view.setViewportSize({ width: 360, height: 800 });

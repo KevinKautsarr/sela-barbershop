@@ -18,7 +18,7 @@ async function openRow(page: Page, name: string) {
 for (const who of ["kasir", "rian"] as const) {
   test(`${who} tidak bisa membuka pengaturan`, async ({ browser }) => {
     const page = await staffPage(browser, who);
-    for (const path of ["", "/layanan", "/produk", "/kapster", "/toko", "/qr"]) {
+    for (const path of ["", "/laporan", "/layanan", "/produk", "/kapster", "/toko", "/qr"]) {
       expect((await page.goto(`/kelola${path}`))!.status()).toBe(404);
     }
     await page.context().close();
@@ -39,8 +39,7 @@ test.describe("sebagai pemilik", () => {
 
   test("harga baru berlaku untuk nomor baru, nomor lama tetap", async ({ page }) => {
     const old = await taken();
-    await owner.goto("/kelola");
-    await expect(owner).toHaveURL(/\/kelola\/layanan$/);
+    await owner.goto("/kelola/layanan");
     const potong = await openRow(owner, "Potong");
     await potong.getByLabel("Harga").fill("50.000");
     await potong.getByRole("button", { name: "Simpan" }).click();

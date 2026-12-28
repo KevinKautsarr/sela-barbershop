@@ -37,6 +37,7 @@ const staffFunctions: [string, Record<string, unknown>][] = [
   ["transition_ticket", { p_ticket_id: uuid, p_action: "start" }],
   ["set_barber_status", { p_barber_id: uuid, p_status: "off" }],
   ["void_sale", { p_sale_id: uuid }],
+  ["sales_report", { p_from: "2026-01-01", p_to: "2026-01-01" }],
   ["adjust_stock", { p_product_id: uuid, p_delta: 1 }],
 ];
 
