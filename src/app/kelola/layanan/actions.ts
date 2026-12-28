@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { parseIdr } from "@/lib/format";
 import { attemptAsStaff } from "@/lib/auth";
-import { fieldErrors, finish } from "../save";
+import { demoLocked, fieldErrors, finish } from "../save";
 import type { EditState } from "../use-editor";
 
 const name = "Isi nama layanan, maksimal 60 karakter.";
@@ -17,6 +17,8 @@ const Service = z.object({
 });
 
 export async function saveServiceAction(id: string | null, form: FormData): Promise<EditState> {
+  const locked = demoLocked();
+  if (locked) return locked;
   const parsed = Service.safeParse(Object.fromEntries(form));
   if (!parsed.success) return fieldErrors(parsed.error);
   const { name, duration, price } = parsed.data;

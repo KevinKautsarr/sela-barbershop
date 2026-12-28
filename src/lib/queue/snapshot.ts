@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { query } from "@/lib/db";
+import { isDemo } from "@/lib/demo/mode";
 import { remainingMinutes, simulateQueue, toRange, waitForNew, type SimBarber, type SimTicket } from "./estimate";
 import { pollInterval } from "./poll";
 import type { BarberStatus, PublicBarber, QueueSnapshot, TicketStatus, TicketView } from "./types";
@@ -39,7 +40,7 @@ type ActiveRow = {
 
 type ServiceRow = { id: string; name: string; duration_min: number; price_idr: number };
 
-type Loaded = { shop: ShopRow; barbers: BarberRow[]; services: ServiceRow[]; active: ActiveRow[]; today: string };
+type Loaded = { shop: ShopRow; barbers: BarberRow[]; services: ServiceRow[]; active: ActiveRow[]; today: string; stale: boolean | null };
 type State = Loaded & { now: Date };
 
 /** Satu perjalanan ke database, karena setiap layar memintanya tiap beberapa detik. */
@@ -48,6 +49,7 @@ async function loadState(): Promise<State> {
   const now = new Date();
   const [state] = await query<Loaded>(`
     select public.shop_today() as today,
+      ${isDemo ? "(select filled_at <= now() - interval '2 hours' from public.demo_state where id = 1)" : "false"} as stale,
       (select to_json(s) from (
         select name, address, timezone, open_time, close_time, is_open, max_waiting, grace_minutes from public.shop_settings where id = 1
       ) s) as shop,
@@ -104,8 +106,14 @@ function shopTime(shop: ShopRow, now: Date): string {
 
 const withinHours = (shop: ShopRow, time: string) => time >= shop.open_time && time < shop.close_time;
 
-function pollMs({ shop, active, now }: State): number {
-  return pollInterval({ time: shopTime(shop, now), open: shop.open_time, close: shop.close_time, active: active.length > 0 });
+function pollMs({ shop, active, now, stale }: State): number {
+  return pollInterval({
+    time: shopTime(shop, now),
+    open: shop.open_time,
+    close: shop.close_time,
+    active: active.length > 0,
+    stale: stale ?? false,
+  });
 }
 
 const shortTime = (time: string) => time.slice(0, 5).replace(":", ".");

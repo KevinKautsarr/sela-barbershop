@@ -17,3 +17,7 @@ test.each([
 test("nomor yang masih aktif setelah tutup tetap diperbarui cepat", () => {
   expect(pollInterval({ ...shop, time: "21:10:00", active: true })).toBe(5_000);
 });
+
+test("isi demo yang basi melambat walau toko buka dan ada nomor aktif", () => {
+  expect(pollInterval({ ...shop, time: "12:00:00", active: true, stale: true })).toBe(600_000);
+});

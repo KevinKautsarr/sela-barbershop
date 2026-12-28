@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { attemptAsStaff } from "@/lib/auth";
-import { fieldErrors, finish } from "../save";
+import { demoLocked, fieldErrors, finish } from "../save";
 import type { EditState } from "../use-editor";
 
 const whole = (min: number, max: number, message: string) =>
@@ -21,6 +21,8 @@ const Shop = z
   .refine((s) => s.close > s.open, { path: ["close"], message: "Jam tutup harus setelah jam buka." });
 
 export async function saveShopAction(form: FormData): Promise<EditState> {
+  const locked = demoLocked();
+  if (locked) return locked;
   const parsed = Shop.safeParse(Object.fromEntries(form));
   if (!parsed.success) return fieldErrors(parsed.error);
   const { name, address, open, close, maxWaiting, grace } = parsed.data;
@@ -36,6 +38,8 @@ export async function saveShopAction(form: FormData): Promise<EditState> {
 }
 
 export async function setOpenAction(isOpen: boolean): Promise<EditState> {
+  const locked = demoLocked();
+  if (locked) return locked;
   return finish(
     await attemptAsStaff((q) => q("update public.shop_settings set is_open = $1 where id = 1 returning id", [isOpen])),
   );

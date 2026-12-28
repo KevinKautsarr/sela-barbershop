@@ -12,9 +12,9 @@ import { closedLabels, closedMessage } from "@/lib/queue/closed";
 import type { QueueSnapshot } from "@/lib/queue/types";
 import { JoinForm, type Wanted } from "./join-form";
 
-type Props = { initial: QueueSnapshot; activeToken: string | null; wanted: Wanted };
+type Props = { initial: QueueSnapshot; activeToken: string | null; wanted: Wanted; asksContact: boolean };
 
-export function JoinQueue({ initial, activeToken, wanted }: Props) {
+export function JoinQueue({ initial, activeToken, wanted, asksContact }: Props) {
   const { data, state } = useLive("/api/queue", initial);
 
   return (
@@ -39,13 +39,13 @@ export function JoinQueue({ initial, activeToken, wanted }: Props) {
     >
       <main className="pt-7">
         <h1 className="text-2xl font-semibold">Ambil nomor</h1>
-        <Body data={data} activeToken={activeToken} wanted={wanted} />
+        <Body data={data} activeToken={activeToken} wanted={wanted} asksContact={asksContact} />
       </main>
     </CourtPage>
   );
 }
 
-function Body({ data, activeToken, wanted }: { data: QueueSnapshot; activeToken: string | null; wanted: Wanted }) {
+function Body({ data, activeToken, wanted, asksContact }: Omit<Props, "initial"> & { data: QueueSnapshot }) {
   // Begitu dikirim, form tidak boleh hilang: jawabannya mungkin tidak sampai, dan hanya
   // dengan mengirim ulang pelanggan menemukan nomor yang sudah ia pegang.
   const [sent, setSent] = useState(false);
@@ -61,5 +61,5 @@ function Body({ data, activeToken, wanted }: { data: QueueSnapshot; activeToken:
   }
   const closed = closedMessage(data.shop);
   if (!sent && closed) return <p className="mt-4 pb-10 text-lg">{closed}</p>;
-  return <JoinForm data={data} wanted={wanted} onSend={() => setSent(true)} />;
+  return <JoinForm data={data} wanted={wanted} asksContact={asksContact} onSend={() => setSent(true)} />;
 }

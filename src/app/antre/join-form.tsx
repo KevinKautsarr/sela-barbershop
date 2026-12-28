@@ -13,9 +13,9 @@ import { takeTicketAction } from "./actions";
 /** Pilihan dari tautan di landing; belum tentu dikenal. */
 export type Wanted = { service?: string | string[]; barber?: string | string[] };
 
-type Props = { data: QueueSnapshot; wanted: Wanted; onSend: () => void };
+type Props = { data: QueueSnapshot; wanted: Wanted; asksContact: boolean; onSend: () => void };
 
-export function JoinForm({ data, wanted, onSend }: Props) {
+export function JoinForm({ data, wanted, asksContact, onSend }: Props) {
   // `action` membuat form tetap bekerja sebelum JavaScript dimuat; setelah itu submit() yang mengirim,
   // supaya isian tidak dikosongkan React dan jaringan putus bisa ditangani.
   const [early, action] = useActionState<JoinState, FormData>(takeTicketAction, {});
@@ -107,23 +107,25 @@ export function JoinForm({ data, wanted, onSend }: Props) {
         <Field label="Nama panggilan" hint="Dipakai kapster saat memanggilmu." error={errors.name}>
           {(props) => <input {...props} name="name" defaultValue={typed?.name} autoComplete="given-name" maxLength={40} enterKeyHint="done" />}
         </Field>
-        <details ref={details} open={Boolean(typed?.phone || typed?.note)} className="group">
-          <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-lapangan underline decoration-2 underline-offset-4 hover:text-lapangan-tua">
-            Tambah WhatsApp atau catatan
-          </summary>
-          <div className="grid grid-cols-1 gap-4 pt-2">
-            <Field
-              label="Nomor WhatsApp"
-              hint="Hanya dipakai staf untuk menghubungimu. Dihapus setelah 30 hari."
-              error={errors.phone}
-            >
-              {(props) => <input {...props} name="phone" defaultValue={typed?.phone} type="tel" autoComplete="tel" placeholder="0812 3456 7890" />}
-            </Field>
-            <Field label="Catatan model rambut" error={errors.note}>
-              {(props) => <textarea {...props} name="note" defaultValue={typed?.note} rows={3} maxLength={200} />}
-            </Field>
-          </div>
-        </details>
+        {asksContact && (
+          <details ref={details} open={Boolean(typed?.phone || typed?.note)} className="group">
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-lapangan underline decoration-2 underline-offset-4 hover:text-lapangan-tua">
+              Tambah WhatsApp atau catatan
+            </summary>
+            <div className="grid grid-cols-1 gap-4 pt-2">
+              <Field
+                label="Nomor WhatsApp"
+                hint="Hanya dipakai staf untuk menghubungimu. Dihapus setelah 30 hari."
+                error={errors.phone}
+              >
+                {(props) => <input {...props} name="phone" defaultValue={typed?.phone} type="tel" autoComplete="tel" placeholder="0812 3456 7890" />}
+              </Field>
+              <Field label="Catatan model rambut" error={errors.note}>
+                {(props) => <textarea {...props} name="note" defaultValue={typed?.note} rows={3} maxLength={200} />}
+              </Field>
+            </div>
+          </details>
+        )}
       </div>
 
       <div className="bilah-bawah sticky bottom-0 -mx-5 border-t border-tinta/12 bg-matras px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:mx-0 lg:px-0">

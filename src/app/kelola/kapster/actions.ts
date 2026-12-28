@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { attemptAsStaff } from "@/lib/auth";
-import { fieldErrors, finish } from "../save";
+import { demoLocked, fieldErrors, finish } from "../save";
 import type { EditState } from "../use-editor";
 
 const nameError = "Isi nama kapster, maksimal 40 karakter.";
@@ -17,6 +17,8 @@ const Barber = z.object({
 });
 
 export async function saveBarberAction(id: string | null, form: FormData): Promise<EditState> {
+  const locked = demoLocked();
+  if (locked) return locked;
   const parsed = Barber.safeParse(Object.fromEntries(form));
   if (!parsed.success) return fieldErrors(parsed.error);
   const { name, chair, commission } = parsed.data;

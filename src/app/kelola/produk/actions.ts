@@ -5,7 +5,7 @@ import { z } from "zod";
 import { attemptAsStaff } from "@/lib/auth";
 import { formatCount, parseIdr } from "@/lib/format";
 import { queueErrorMessage, toQueueError } from "@/lib/queue/errors";
-import { fieldErrors, finish } from "../save";
+import { demoLocked, fieldErrors, finish } from "../save";
 import type { EditState } from "../use-editor";
 
 const MAX_STOCK = 1000;
@@ -24,6 +24,8 @@ const NewProduct = Product.extend({
 const Amount = z.string().transform(parseIdr).pipe(z.int(amount).min(1, amount).max(MAX_STOCK, amount));
 
 export async function addProductAction(form: FormData): Promise<EditState> {
+  const locked = demoLocked();
+  if (locked) return locked;
   const parsed = NewProduct.safeParse(Object.fromEntries(form));
   if (!parsed.success) return fieldErrors(parsed.error);
   const { name, price, stock } = parsed.data;
@@ -39,6 +41,8 @@ export async function addProductAction(form: FormData): Promise<EditState> {
 }
 
 export async function saveProductAction(id: string, form: FormData): Promise<EditState> {
+  const locked = demoLocked();
+  if (locked) return locked;
   const parsed = Product.safeParse(Object.fromEntries(form));
   if (!parsed.success) return fieldErrors(parsed.error);
   const { name, price } = parsed.data;

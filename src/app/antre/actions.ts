@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getActiveTicketToken, getDeviceId } from "@/lib/device";
 import { query } from "@/lib/db";
+import { isDemo } from "@/lib/demo/mode";
 import { normalizePhone } from "@/lib/phone";
 import { queueErrorMessage, toQueueError } from "@/lib/queue/errors";
 import type { FormState, JoinState } from "@/lib/queue/types";
@@ -23,8 +24,9 @@ export async function takeTicketAction(_previous: JoinState, form: FormData): Pr
     service: text(form.get("service")),
     barber: text(form.get("barber")),
     name: text(form.get("name")),
-    phone: text(form.get("phone")),
-    note: text(form.get("note")),
+    // Isi demo terlihat pengunjung lain, jadi kontak tidak diterima walau dikirim langsung.
+    phone: isDemo ? "" : text(form.get("phone")),
+    note: isDemo ? "" : text(form.get("note")),
   };
   const name = values.name.replace(/\s+/g, " ");
   const { phone: phoneInput, note } = values;

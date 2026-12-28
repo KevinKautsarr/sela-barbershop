@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { DemoNote } from "@/components/demo-note";
+import { isDemo } from "@/lib/demo/mode";
 import { getActiveTicketToken, getDeviceId } from "@/lib/device";
 import { getQueueSnapshot } from "@/lib/queue/snapshot";
 import { JoinQueue } from "./join-queue";
@@ -11,5 +13,10 @@ export default async function Page({ searchParams }: PageProps<"/antre">) {
     getQueueSnapshot(),
     deviceId ? getActiveTicketToken(deviceId) : null,
   ]);
-  return <JoinQueue initial={snapshot} activeToken={activeToken} wanted={{ service: layanan, barber: kapster }} />;
+  return (
+    <>
+      <DemoNote />
+      <JoinQueue initial={snapshot} activeToken={activeToken} wanted={{ service: layanan, barber: kapster }} asksContact={!isDemo} />
+    </>
+  );
 }
