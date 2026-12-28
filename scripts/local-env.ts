@@ -31,7 +31,7 @@ function write() {
   writeFileSync(
     LOCAL,
     [
-      "DATABASE_URL=postgres://sela:sela-lokal@127.0.0.1:54329/sela",
+      "DATABASE_URL=postgres://sela:sela-lokal@127.0.0.1:15432/sela",
       `BETTER_AUTH_SECRET=${randomBytes(32).toString("base64url")}`,
       "NEXT_PUBLIC_SITE_URL=http://localhost:3000",
       `SEED_STAFF_PASSWORD=${randomBytes(18).toString("base64url")}`,
