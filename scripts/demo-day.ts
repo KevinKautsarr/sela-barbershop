@@ -5,6 +5,7 @@ import { assertLocal, loadLocalEnv } from "./local-env";
 loadLocalEnv();
 const { pool, query } = createDb(assertLocal(process.env.DATABASE_URL));
 
+await query("delete from public.reviews");
 await query("delete from public.sale_items");
 await query("delete from public.sales");
 await query("delete from public.tickets");

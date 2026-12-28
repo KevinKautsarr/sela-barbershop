@@ -20,6 +20,13 @@ function Icon({ children, ...props }: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Penuh atau garis tepi saja; ukurannya mengikuti huruf atau className. */
+export const StarIcon = ({ filled = true, className }: { filled?: boolean; className?: string }) => (
+  <Icon fill={filled ? "currentColor" : "none"} strokeWidth="1.5" className={className ?? "shrink-0"}>
+    <path d="m10 2.2 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4L2.2 7.9l5.4-.8z" />
+  </Icon>
+);
+
 export const ClockIcon = () => (
   <Icon>
     <circle cx="10" cy="10" r="7.5" />

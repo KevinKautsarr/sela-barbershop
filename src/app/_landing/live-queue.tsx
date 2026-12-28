@@ -5,10 +5,10 @@ import Link from "next/link";
 import { createContext, use, type ReactNode } from "react";
 import { buttonClass } from "@/components/button";
 import { FlipNumber } from "@/components/flip-number";
-import { ChevronIcon } from "@/components/icons";
+import { ChevronIcon, StarIcon } from "@/components/icons";
 import { LiveBadge } from "@/components/live-badge";
 import { StatusPill } from "@/components/status-pill";
-import { formatIdr, formatWait } from "@/lib/format";
+import { formatIdr, formatRating, formatWait } from "@/lib/format";
 import { useLive, type LiveData } from "@/lib/live/use-live";
 import { closedLabels, closedMessage, idleLabel, isResting } from "@/lib/queue/closed";
 import type { PublicBarber, PublicService, QueueSnapshot } from "@/lib/queue/types";
@@ -165,7 +165,7 @@ export function BarberList({ initial }: { initial: PublicBarber[] }) {
       {(data?.barbers ?? initial).map((b) => (
         <li key={b.id} className="flex min-w-0 flex-wrap md:flex-col md:flex-nowrap">
           <CutPhoto specialty={b.specialty} />
-          <div className="flex min-w-[min(11rem,100%)] flex-1 flex-col justify-between gap-6 p-4 md:p-6">
+          <div className="flex min-w-[min(11rem,100%)] flex-1 flex-col gap-5 p-4 md:p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4">
               <span>Kursi {b.chairNo}</span>
               {b.status !== "available" && <span className="text-right font-semibold">{idleLabel(b, false, "Siap")}</span>}
@@ -173,15 +173,21 @@ export function BarberList({ initial }: { initial: PublicBarber[] }) {
             <div>
               <h3 className="angka text-3xl leading-none wrap-anywhere">{b.name}</h3>
               {b.specialty && <p className="mt-2 text-lg text-redup">{b.specialty}</p>}
-              {open && b.status === "available" && (
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                  <Link href={`/antre?kapster=${b.id}`} className={buttonClass({ variant: "garis" })}>
-                    Pilih {b.name}
-                  </Link>
-                  <span className="text-sm text-redup tabular-nums">{formatWait(b.wait)}</span>
-                </div>
+              {b.rating && (
+                <p className="mt-2 flex items-center gap-1.5">
+                  <StarIcon />
+                  {formatRating(b.rating.average)} dari {b.rating.count} ulasan
+                </p>
               )}
             </div>
+            {open && b.status === "available" && (
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <Link href={`/antre?kapster=${b.id}`} className={buttonClass({ variant: "garis" })}>
+                  Pilih {b.name}
+                </Link>
+                <span className="text-sm text-redup tabular-nums">{formatWait(b.wait)}</span>
+              </div>
+            )}
           </div>
         </li>
       ))}

@@ -17,6 +17,8 @@ const messages = {
   EMPTY_SALE: "Pilih nomor atau produk dulu.",
   INVALID_ITEM: "Ada produk yang tidak bisa dijual. Muat ulang daftar.",
   PRICE_CHANGED: "Harga baru saja berubah. Periksa totalnya, lalu catat lagi.",
+  ALREADY_REVIEWED: "Kamu sudah memberi ulasan. Terima kasih.",
+  INVALID_REVIEW: "Pilih 1 sampai 5 bintang. Komentar maksimal 280 karakter.",
   KEY_REUSED: "Pembayaran sebelumnya sudah tercatat. Periksa daftar transaksi sebelum mencatat lagi.",
   UNKNOWN: "Belum berhasil. Coba lagi.",
 } as const;

@@ -13,6 +13,7 @@ export type PublicBarber = {
   status: BarberStatus;
   current: { number: number; status: "called" | "serving"; calledAt: string } | null;
   wait: WaitRange | null;
+  rating: { average: number; count: number } | null;
 };
 
 export type PublicService = { id: string; name: string; durationMin: number; priceIdr: number };
@@ -50,6 +51,7 @@ export type TicketView = {
   shop: { name: string; address: string };
   /** Batas menunggu setelah dipanggil; null selama belum dipanggil. */
   holdUntil: string | null;
+  reviewed: boolean;
   serverTime: string;
   pollMs: number;
 };

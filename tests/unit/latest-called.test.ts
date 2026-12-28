@@ -3,7 +3,7 @@ import { latestCalled } from "@/lib/queue/latest-called";
 import type { PublicBarber } from "@/lib/queue/types";
 
 const barber = (id: string, current: PublicBarber["current"]): PublicBarber => ({
-  id, name: id, chairNo: 1, specialty: null, photoUrl: null, status: "available", current, wait: null,
+  id, name: id, chairNo: 1, specialty: null, photoUrl: null, status: "available", current, wait: null, rating: null,
 });
 
 test("mengambil panggilan terbaru, mengabaikan yang sudah dilayani", () => {

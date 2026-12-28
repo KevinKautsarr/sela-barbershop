@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
+import { formatDate } from "@/lib/format";
 import { getActiveTicketToken, getDeviceId } from "@/lib/device";
+import { getPublicReviews, type PublicReview } from "@/lib/reviews";
 import { getQueueSnapshot } from "@/lib/queue/snapshot";
 import type { QueueSnapshot } from "@/lib/queue/types";
 import { BarberList, ChairBoard, JoinButton, LiveQueue, QueueBadge, ServiceHint, ServiceList, WaitingBoard } from "./_landing/live-queue";
@@ -13,12 +15,13 @@ export const metadata: Metadata = { title: { absolute: "Sela Barbershop: potong 
 export default async function Page() {
   await connection();
   const deviceId = await getDeviceId();
-  const [snapshot, activeToken] = await Promise.all([
+  const [snapshot, activeToken, reviews] = await Promise.all([
     getQueueSnapshot().catch((error: unknown) => {
       console.error("landing", error);
       return null;
     }),
     deviceId ? getActiveTicketToken(deviceId).catch(() => null) : null,
+    getPublicReviews(3).catch(() => []),
   ]);
 
   return (
@@ -42,6 +45,7 @@ export default async function Page() {
             <BarberList initial={snapshot.barbers} />
           </section>
         )}
+        {reviews.length > 0 && <Reviews reviews={reviews} />}
         <Steps />
         <Visit shop={snapshot?.shop} />
       </main>
@@ -121,6 +125,27 @@ function Services({ initial }: { initial: QueueSnapshot["services"] }) {
         <ServiceHint />
       </div>
       <ServiceList initial={initial} />
+    </section>
+  );
+}
+
+function Reviews({ reviews }: { reviews: PublicReview[] }) {
+  return (
+    <section aria-labelledby="ulasan" className="mx-auto max-w-6xl px-5 pb-16 lg:px-10 lg:pb-28">
+      <h2 id="ulasan" className="angka text-3xl leading-tight">
+        Kata pelanggan
+      </h2>
+      <ul className="mt-7 divide-y divide-tinta/12 border-y border-tinta/12">
+        {reviews.map((r, i) => (
+          <li key={i} className="grid grid-cols-1 gap-x-10 gap-y-1 py-5 md:grid-cols-[1fr_16rem]">
+            <p className="max-w-[60ch] text-lg wrap-anywhere">{r.comment}</p>
+            <p className="text-redup md:text-right">
+              {r.rating} dari 5 untuk {r.barberName}
+              <span className="block text-sm">{formatDate(r.date)}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

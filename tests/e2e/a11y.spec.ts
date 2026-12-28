@@ -14,6 +14,7 @@ async function sold() {
       p_cash_received: null, p_idempotency_key: crypto.randomUUID(),
     }),
   );
+  must(await admin.rpc("submit_review", { p_token: ticket.token, p_rating: 4, p_comment: "Rapi dan cepat" }));
 }
 
 async function check(page: Page) {
@@ -28,6 +29,7 @@ async function check(page: Page) {
 const call = async () => must(await (await signInAs("rian")).rpc("call_next", { p_barber_id: ids.rian }));
 
 test("halaman umum", async ({ page }) => {
+  await sold();
   await taken();
   must(await admin.from("barbers").update({ status: "break" }).eq("id", ids.dimas).select());
   for (const path of ["/", "/antre", "/masuk", "/tidak-ada"]) {
@@ -105,7 +107,7 @@ test("kasir dengan nomor terpilih dan kesalahan", async ({ browser }) => {
 test("pengaturan pemilik", async ({ browser }) => {
   await sold();
   const page = await staffPage(browser, "owner");
-  for (const path of ["laporan", "laporan?rentang=7-hari", "layanan", "produk", "kapster", "toko", "qr"]) {
+  for (const path of ["laporan", "laporan?rentang=7-hari", "layanan", "produk", "kapster", "ulasan", "toko", "qr"]) {
     await page.goto(`/kelola/${path}`);
     await check(page);
   }
@@ -117,10 +119,12 @@ test("teks diperbesar 200% tidak terpotong ke samping", async ({ page, browser }
   const called = await taken();
   await call();
   const mine = await taken();
+  const finished = await taken();
+  must(await admin.from("tickets").update({ status: "done", barber_id: ids.rian }).eq("id", finished.id));
   const staff = await staffPage(browser, "owner");
   for (const [view, path] of [
     [page, "/"], [page, "/antre"], [page, "/masuk"], [page, "/tidak-ada"], [page, `/t/${called.token}`], [page, `/t/${mine.token}`],
-    [staff, "/kapster"], [staff, "/kelola/layanan"], [staff, "/kelola/toko"], [staff, "/kelola/produk"], [staff, "/kelola/kapster"], [staff, "/kelola/laporan?rentang=7-hari"], [staff, "/kasir"],
+    [staff, "/kapster"], [staff, "/kelola/layanan"], [staff, "/kelola/toko"], [staff, "/kelola/produk"], [staff, "/kelola/kapster"], [staff, "/kelola/laporan?rentang=7-hari"], [staff, "/kasir"], [staff, "/kelola/ulasan"], [page, `/t/${finished.token}`],
   ] as const) {
     // Lebih sempit dari HP biasa, karena lebar huruf berbeda beberapa piksel antar sistem.
     await view.setViewportSize({ width: 360, height: 800 });

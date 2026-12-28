@@ -3,7 +3,7 @@ import { admin, ids, must, nobody, resetDb, signInAs } from "./helpers";
 
 beforeEach(() => resetDb());
 
-test.each(["tickets", "staff", "barbers", "services", "shop_settings", "products"])("tanpa identitas, %s tampak kosong", async (table) => {
+test.each(["tickets", "staff", "barbers", "services", "shop_settings", "products", "reviews"])("tanpa identitas, %s tampak kosong", async (table) => {
   expect(must(await admin.from("staff").select("role")).length).toBeGreaterThan(0);
   expect(must(await nobody.from(table).select("*"))).toEqual([]);
 });
@@ -27,6 +27,7 @@ const customerFunctions: [string, Record<string, unknown>][] = [
   ["close_stale_tickets", {}],
   ["cancel_ticket", { p_token: uuid }],
   ["release_preference", { p_token: uuid }],
+  ["submit_review", { p_token: uuid, p_rating: 5, p_comment: null }],
   [
     "take_ticket",
     { p_name: "x", p_service_id: uuid, p_barber_id: null, p_device_id: null, p_source: "staff", p_phone: null, p_note: null },

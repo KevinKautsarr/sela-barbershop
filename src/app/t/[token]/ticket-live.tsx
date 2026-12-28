@@ -15,6 +15,7 @@ import { queueErrorMessage } from "@/lib/queue/errors";
 import { ticketHeadline } from "@/lib/queue/headline";
 import type { ActionResult, TicketStatus, TicketView } from "@/lib/queue/types";
 import { cancelTicketAction, releasePreferenceAction } from "./actions";
+import { ReviewForm } from "./review-form";
 
 const tones: Record<TicketStatus, CourtTone> = {
   waiting: "hijau",
@@ -147,6 +148,8 @@ export function TicketLive({ token, initial }: { token: string; initial: TicketV
               )}
             </section>
           )}
+
+          {data.status === "done" && <ReviewForm token={token} barberName={data.barber?.name ?? "kapstermu"} reviewed={data.reviewed} />}
 
           <dl className="divide-y divide-tinta/12 border-y border-tinta/12">
             <Row label="Nama">{data.customerName}</Row>

@@ -15,6 +15,12 @@ export function formatCount(n: number): string {
   return idr.format(n);
 }
 
+const rating = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+export function formatRating(average: number): string {
+  return rating.format(average);
+}
+
 const day = new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 /** Tanggal toko ("2026-12-24") menjadi "Kam, 24 Des". */

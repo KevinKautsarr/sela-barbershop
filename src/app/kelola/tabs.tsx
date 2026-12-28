@@ -8,6 +8,7 @@ const tabs = [
   { href: "/kelola/layanan", label: "Layanan" },
   { href: "/kelola/produk", label: "Produk" },
   { href: "/kelola/kapster", label: "Kapster" },
+  { href: "/kelola/ulasan", label: "Ulasan" },
   { href: "/kelola/toko", label: "Toko" },
   { href: "/kelola/qr", label: "QR" },
 ];

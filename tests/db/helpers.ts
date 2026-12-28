@@ -47,7 +47,8 @@ export function must<T>(result: { data: T; error: { message: string } | null }):
 }
 
 export async function resetDb(shop: Record<string, unknown> = {}) {
-  // Transaksi merujuk nomor, jadi dihapus lebih dulu.
+  // Ulasan dan transaksi merujuk nomor, jadi dihapus lebih dulu.
+  must(await admin.from("reviews").delete());
   must(await admin.from("sale_items").delete());
   must(await admin.from("sales").delete());
   must(await admin.from("tickets").delete().gte("number", 0).select("id"));

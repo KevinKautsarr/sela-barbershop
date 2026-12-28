@@ -24,6 +24,7 @@ type BarberRow = {
   specialty: string | null;
   photo_url: string | null;
   status: BarberStatus;
+  rating: { average: number; count: number } | null;
 };
 type ActiveRow = {
   id: string;
@@ -51,7 +52,10 @@ async function loadState(): Promise<State> {
         select name, address, timezone, open_time, close_time, is_open, max_waiting, grace_minutes from public.shop_settings where id = 1
       ) s) as shop,
       (select coalesce(json_agg(b order by b.chair_no), '[]') from (
-        select id, name, chair_no, specialty, photo_url, status from public.barbers where is_active
+        select id, name, chair_no, specialty, photo_url, status, (
+            select json_build_object('average', round(avg(r.rating), 1), 'count', count(*))
+              from public.reviews r where r.barber_id = barbers.id having count(*) > 0) as rating
+          from public.barbers where is_active
       ) b) as barbers,
       (select coalesce(json_agg(json_build_object(
           'id', id, 'name', name, 'duration_min', duration_min, 'price_idr', price_idr) order by sort), '[]')
@@ -147,6 +151,7 @@ export async function getQueueSnapshot(): Promise<QueueSnapshot> {
             ? { number: held.number, status: held.status, calledAt: held.called_at ?? now.toISOString() }
             : null,
         wait: waitForNew(sim.barbers, sim.waiting, b.id),
+        rating: b.rating,
       };
     }),
     waitingCount: sim.waiting.length,
@@ -171,6 +176,7 @@ type TicketRow = {
   barber_name: string | null;
   barber_chair: number | null;
   called_at: string | null;
+  reviewed: boolean;
 };
 
 export async function getTicketView(token: string): Promise<TicketView | null> {
@@ -178,7 +184,8 @@ export async function getTicketView(token: string): Promise<TicketView | null> {
   const [[ticket], state] = await Promise.all([
     query<TicketRow>(
       `select t.id, t.number, t.status, t.service_date, t.customer_name, t.service_name, t.price_idr,
-              t.preferred_barber_id, p.name as preferred_name, b.name as barber_name, b.chair_no as barber_chair, t.called_at
+              t.preferred_barber_id, p.name as preferred_name, b.name as barber_name, b.chair_no as barber_chair, t.called_at,
+              exists (select 1 from public.reviews r where r.ticket_id = t.id) as reviewed
          from public.tickets t
          left join public.barbers p on p.id = t.preferred_barber_id
          left join public.barbers b on b.id = t.barber_id
@@ -212,6 +219,7 @@ export async function getTicketView(token: string): Promise<TicketView | null> {
       status === "called" && ticket.called_at
         ? new Date(new Date(ticket.called_at).getTime() + state.shop.grace_minutes * 60_000).toISOString()
         : null,
+    reviewed: ticket.reviewed,
     serverTime: state.now.toISOString(),
     pollMs: pollMs(state),
   };
