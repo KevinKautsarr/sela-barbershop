@@ -16,14 +16,19 @@
 
 ![Daftar kapster dengan contoh potongannya](docs/images/kapster-landing.png)
 
+| Kasir | Laporan pemilik |
+|---|---|
+| ![Kasir mencatat layanan dan produk dengan kembalian](docs/images/kasir.png) | ![Laporan tujuh hari dengan grafik, komisi, dan layanan terlaris](docs/images/laporan.png) |
+
 ## Masalah yang diselesaikan
 
 Barbershop walk-in tidak memakai jam booking, jadi pelanggan harus duduk menunggu supaya tidak kehilangan giliran. Sela mempertahankan cara walk-in, tetapi menghapus keharusan menunggu di tempat.
 
 - **Pelanggan** mengambil nomor tanpa akun, boleh memilih kapster, dan melihat perkiraan tunggu berupa rentang.
 - **Kapster** punya satu tombol besar: panggil, mulai, selesai. "Selesai" yang salah tekan bisa diurungkan selama dua menit. Yang belum datang bisa dilewati lalu dimasukkan lagi.
-- **Kasir** bisa mendaftarkan pelanggan yang tidak membawa HP.
-- **Pemilik** mengatur layanan, harga, kursi, jam buka, dan mencetak poster QR.
+- **Kasir** mendaftarkan pelanggan yang tidak membawa HP, lalu mencatat pembayaran tunai atau QRIS beserta produk yang dibeli.
+- **Pemilik** melihat pendapatan dan komisi kapster, membatalkan transaksi, dan mengatur layanan, produk, stok, jam buka, serta poster QR.
+- **Ulasan** hanya bisa ditulis dari nomor yang sudah selesai dilayani, satu kali, dan tampil tanpa nama.
 
 ## Cara kerjanya
 
@@ -36,6 +41,13 @@ flowchart LR
 ```
 
 **Aturan antrean ada di Postgres.** Dua kapster yang menekan "Panggil" bersamaan tidak boleh mendapat orang yang sama, dan ketukan ganda tidak boleh membuat dua nomor. Fungsi SQL dengan penguncian baris (`for update skip locked`) dan indeks unik parsial menjaminnya, siapa pun yang memanggil.
+
+**Uang dicatat sekali atau tidak sama sekali.** Satu fungsi SQL memeriksa nomor, mengurangi stok, menghitung komisi, dan menyimpan transaksinya sekaligus.
+
+- Setiap pembayaran membawa kunci unik. Ketukan ganda atau kiriman ulang saat sinyal putus mendapat transaksi yang sama, dan kunci yang sama dengan isi berbeda ditolak.
+- Harga diambil dari database. Kalau totalnya berbeda dari yang dilihat kasir, transaksinya dibatalkan dan kasir diberi tahu.
+- Harga dan persentase komisi disalin ke transaksi, jadi perubahan hari ini tidak mengubah laporan kemarin.
+- Transaksi tidak pernah dihapus. Pembatalan menandainya, mengembalikan stok, dan membuat nomornya bisa dibayar lagi.
 
 **Setiap layar mengambil snapshot tiap 5 detik**, bukan lewat koneksi realtime. Database gratis di Neon tertidur setelah 5 menit sepi, jadi server menyuruh layar melambat ke 10 menit saat toko tutup dan tidak ada nomor aktif. Nama, nomor WhatsApp, dan catatan pelanggan tidak pernah ada di snapshot publik atau TV. Kalau sambungan putus, layar menuliskan umur datanya.
 
@@ -66,10 +78,11 @@ npm run dev
 | `/` | Halaman depan |
 | `/antre` | Ambil nomor (tujuan QR) |
 | `/tv` | Layar ruang tunggu |
-| `/kapster` | Panel kapster dan kasir |
-| `/kelola` | Pengaturan pemilik |
+| `/kapster` | Panel kapster |
+| `/kasir` | Pembayaran, untuk kasir dan pemilik |
+| `/kelola` | Laporan dan pengaturan pemilik |
 
-`npm run demo:day` mengisi antrean lokal seperti hari yang ramai. Perintah ini menghapus nomor yang ada dan menolak database selain lokal.
+`npm run demo:day` mengisi antrean dan penjualan lokal seperti minggu yang ramai. Perintah ini menghapus nomor, transaksi, dan ulasan yang ada dan menolak database selain lokal.
 
 ## Memakai Neon
 
@@ -86,15 +99,16 @@ npm run seed:staff -- --neon   # butuh BETTER_AUTH_SECRET dan SEED_STAFF_PASSWOR
 
 ```bash
 npm run test:unit   # logika dan komponen
-npm run test:db     # aturan antrean, balapan, dan hak akses di Postgres
+npm run test:db     # aturan antrean dan uang, balapan, dan hak akses di Postgres
 npm run test:e2e    # alur di browser, termasuk pemeriksaan axe
 ```
 
-`test:db` dan `test:e2e` memakai database lokal yang sama dan mengosongkan antrean, jadi jalankan bergantian.
+`test:db` dan `test:e2e` memakai database lokal yang sama dan mengosongkan antrean dan penjualan, jadi jalankan bergantian.
 
 ## Batasan yang disadari
 
 - Siapa pun yang punya tautan bisa mengambil nomor dari jauh, dan menghapus cookie melewati batas satu nomor per HP. Penahannya kapasitas maksimum dan tombol "Belum datang".
 - Tidak ada pemberitahuan kalau halaman nomor ditutup. Halamannya mengatakan itu dengan jelas.
 - Satu cabang saja, dan akun staf dibuat lewat skrip.
+- QRIS dicatat, bukan diproses: kasir memeriksa pembayaran di aplikasi QRIS toko.
 - Booking jam, pembayaran online, dan WhatsApp otomatis belum ada.
