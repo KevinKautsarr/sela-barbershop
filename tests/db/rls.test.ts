@@ -16,6 +16,7 @@ test.each([
   "auth_verification",
   "login_attempts",
   "schema_migrations",
+  "demo_state",
 ])("staf ditolak membaca %s", async (table) => {
   for (const as of [nobody, await signInAs("owner")]) {
     expect((await as.from(table).select("*")).error?.code).toBe("42501");

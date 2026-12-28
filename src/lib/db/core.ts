@@ -33,13 +33,12 @@ export function createDb(connectionString: string) {
   const query: Query = async <Row>(sql: string, values?: unknown[]) =>
     (await pool.query({ text: sql, values, types: text })).rows as Row[];
 
-  /** Satu transaksi sebagai staf ini. RLS berlaku, dan identitasnya hilang begitu transaksi selesai. */
-  async function asStaff<T>(userId: string | null, run: (q: Query) => Promise<T>): Promise<T> {
+  /** Satu transaksi yang melewati RLS: semuanya tersimpan, atau tidak sama sekali. */
+  async function transaction<T>(run: (q: Query) => Promise<T>): Promise<T> {
     const client = await pool.connect();
     let broken = false;
     try {
       await client.query("begin");
-      await client.query("select set_config('app.user_id', $1, true), set_config('role', 'app_staff', true)", [userId ?? ""]);
       const result = await run(
         async <Row>(sql: string, values?: unknown[]) => (await client.query({ text: sql, values, types: text })).rows as Row[],
       );
@@ -55,7 +54,14 @@ export function createDb(connectionString: string) {
     }
   }
 
-  return { pool, query, asStaff };
+  /** Satu transaksi sebagai staf ini. RLS berlaku, dan identitasnya hilang begitu transaksi selesai. */
+  const asStaff = <T>(userId: string | null, run: (q: Query) => Promise<T>): Promise<T> =>
+    transaction(async (q) => {
+      await q("select set_config('app.user_id', $1, true), set_config('role', 'app_staff', true)", [userId ?? ""]);
+      return run(q);
+    });
+
+  return { pool, query, transaction, asStaff };
 }
 
 export type DbError = { message: string; code?: string; detail?: string };

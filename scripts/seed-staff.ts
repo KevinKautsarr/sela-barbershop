@@ -1,13 +1,15 @@
 import { createAuth } from "../src/lib/auth-config";
 import { createDb } from "../src/lib/db/core";
-import { assertLocal, loadLocalEnv, loadNeonEnv } from "./local-env";
+import { assertLocal, loadDemoEnv, loadLocalEnv, loadNeonEnv } from "./local-env";
 
-// Membuat akun staf contoh. --neon hanya untuk projek demo milik sendiri.
+// Membuat akun staf contoh. --neon untuk situs utama, --demo untuk situs demo.
 const neon = process.argv.includes("--neon");
-if (neon) loadNeonEnv();
+const demo = process.argv.includes("--demo");
+if (demo) loadDemoEnv();
+else if (neon) loadNeonEnv();
 else loadLocalEnv();
 const { DATABASE_URL, BETTER_AUTH_SECRET, NEXT_PUBLIC_SITE_URL, SEED_STAFF_PASSWORD: password } = process.env;
-if (!neon) assertLocal(DATABASE_URL);
+if (!neon && !demo) assertLocal(DATABASE_URL);
 if (!DATABASE_URL || !BETTER_AUTH_SECRET || !password) {
   throw new Error("DATABASE_URL, BETTER_AUTH_SECRET, dan SEED_STAFF_PASSWORD harus diisi.");
 }

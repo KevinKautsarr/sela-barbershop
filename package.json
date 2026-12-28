@@ -14,6 +14,7 @@
     "setup:env": "tsx scripts/local-env.ts",
     "seed:staff": "tsx scripts/seed-staff.ts",
     "db:reset": "tsx scripts/migrate.ts --reset && npm run seed:staff",
+    "demo:setup": "tsx scripts/demo-setup.ts",
     "demo:day": "tsx scripts/demo-day.ts",
     "db:up": "docker compose up -d --wait",
     "db:migrate": "tsx scripts/migrate.ts"

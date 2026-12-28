@@ -54,6 +54,7 @@ export async function resetDb(shop: Record<string, unknown> = {}) {
   must(await admin.from("tickets").delete().gte("number", 0).select("id"));
   must(await admin.from("daily_counters").delete().gte("last_number", 0).select());
   must(await admin.from("login_attempts").delete());
+  must(await admin.from("demo_state").delete());
   // Baris tambahan dari tes sebelumnya; data contoh memakai id tetap.
   const barbers = [ids.rian, ids.bayu, ids.dimas];
   const services = [ids.potong, ids.potongCuci, ids.cukurJenggot, ids.potongJenggot];
@@ -72,6 +73,14 @@ export async function resetDb(shop: Record<string, unknown> = {}) {
       .update({ is_open: true, open_time: "00:00", close_time: "23:59:59", max_waiting: 30, grace_minutes: 5, ...shop })
       .eq("id", 1)
       .select("id"),
+  );
+}
+
+/** Menandai database lokal sebagai demo yang terakhir diisi sekian lama lalu. */
+export async function demoFilled(age: string, daysBack = 0) {
+  await db.query(
+    "insert into public.demo_state (id, filled_at, service_date) values (1, now() - $1::interval, public.shop_today() - $2::int)",
+    [age, daysBack],
   );
 }
 

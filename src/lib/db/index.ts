@@ -15,4 +15,4 @@ function connect() {
   return db;
 }
 
-export const { pool, query, asStaff } = (store.selaDb ??= connect());
+export const { pool, query, transaction, asStaff } = (store.selaDb ??= connect());
