@@ -1,12 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { parseEnv } from "node:util";
 
 // next dev membaca file ini lebih dulu daripada .env.local, yang berisi alamat Neon.
 const LOCAL = ".env.development.local";
 const NEON = ".env.local";
-const DEMO = ".env.demo.local";
 
 export function loadLocalEnv() {
   if (existsSync(LOCAL)) process.loadEnvFile(LOCAL);
@@ -15,23 +13,6 @@ export function loadLocalEnv() {
 /** Hanya untuk perintah yang memang ditujukan ke Neon. */
 export function loadNeonEnv() {
   if (existsSync(NEON)) process.loadEnvFile(NEON);
-}
-
-const host = (url: string) => new URL(url).hostname.replace("-pooler.", ".");
-
-/** Situs demo mengosongkan databasenya sendiri, jadi alamatnya tidak boleh sama dengan yang utama. */
-export function assertDemo(url: string | undefined, main: string | undefined): string {
-  if (!url) throw new Error(`Alamat database belum ada di ${DEMO}.`);
-  if (main && host(url) === host(main)) throw new Error(`${DEMO} menunjuk ke database utama. Pakai projek Neon yang terpisah.`);
-  return url;
-}
-
-/** Hanya untuk perintah dengan --demo. */
-export function loadDemoEnv() {
-  if (existsSync(DEMO)) process.loadEnvFile(DEMO);
-  const main = existsSync(NEON) ? parseEnv(readFileSync(NEON, "utf8")).DATABASE_URL : undefined;
-  assertDemo(process.env.DATABASE_URL, main);
-  assertDemo(process.env.DATABASE_URL_UNPOOLED, main);
 }
 
 export function assertLocal(url: string | undefined): string {

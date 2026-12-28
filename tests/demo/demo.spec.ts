@@ -40,11 +40,24 @@ test("bisa dibaca pembaca layar dan teks 200% tetap muat", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(path);
     await expect(page.getByText("Demo: semua data contoh")).toBeVisible();
-    await expect(page.getByRole("link", { name: /demo/i })).toHaveCount(0);
     await checkAccessible(page);
     await page.addStyleTag({ content: "html{font-size:200%}" });
     expect(await noHorizontalScroll(page), path).toBe(true);
   }
+});
+
+test("dari halaman depan ke sisi staf lewat pita", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Coba sisi staf" }).click();
+  await expect(page.getByRole("button", { name: "Masuk sebagai pemilik" })).toBeVisible();
+});
+
+test("database tanpa penanda demo tidak bisa dimasuki tanpa kata sandi", async ({ page }) => {
+  await resetDb();
+  await enter(page, "pemilik");
+  await expect(page.getByText("Belum berhasil masuk. Coba lagi.")).toBeVisible();
+  await page.goto("/kelola/laporan");
+  await expect(page).toHaveURL(/\/masuk$/);
 });
 
 test("isi ulang yang gagal tidak menghalangi masuk", async ({ page }) => {

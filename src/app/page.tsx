@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { DemoNote } from "@/components/demo-note";
-import { demoEntrance } from "@/lib/demo/mode";
 import { formatDate } from "@/lib/format";
 import { getActiveTicketToken, getDeviceId } from "@/lib/device";
 import { getPublicReviews, type PublicReview } from "@/lib/reviews";
@@ -28,7 +27,7 @@ export default async function Page() {
 
   return (
     <LiveQueue initial={snapshot} activeToken={activeToken}>
-      <DemoNote />
+      <DemoNote entrance />
       <Hero shop={snapshot?.shop} />
       <main>
         <Image
@@ -55,16 +54,9 @@ export default async function Page() {
       <footer className="bg-lapangan-tua text-garis">
         <div className="di-hijau mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 pb-8 text-sm lg:px-10">
           <p>Sela adalah barbershop fiktif untuk portofolio. Harga, nama, dan alamat adalah contoh, dan fotonya ilustrasi buatan AI.</p>
-          <div className="flex flex-wrap gap-x-6 font-semibold underline underline-offset-4">
-            {demoEntrance && (
-              <a href={demoEntrance} className="inline-flex min-h-12 items-center">
-                Coba demo staf
-              </a>
-            )}
-            <Link href="/masuk" className="inline-flex min-h-12 items-center">
-              Masuk staf
-            </Link>
-          </div>
+          <Link href="/masuk" className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4">
+            Masuk staf
+          </Link>
         </div>
       </footer>
     </LiveQueue>

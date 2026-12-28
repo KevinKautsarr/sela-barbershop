@@ -7,8 +7,7 @@ import { redirect } from "next/navigation";
 import { auth, findStaff } from "@/lib/auth";
 import { query, transaction } from "@/lib/db";
 import { isDemo } from "@/lib/demo/mode";
-import { refreshDemo } from "@/lib/demo/refresh";
-import { serverEnv } from "@/lib/env.server";
+import { DEMO_NOT_READY, refreshDemo } from "@/lib/demo/refresh";
 import { queueErrorMessage } from "@/lib/queue/errors";
 
 export type LoginState = { email: string; error?: string };
@@ -59,7 +58,7 @@ const demoAccounts = {
   barber: { login: "rian", home: "/kapster" },
 } as const;
 
-/** Masuk ke akun contoh tanpa kata sandi. Hanya ada di situs demo, yang databasenya terpisah. */
+/** Masuk ke akun contoh tanpa kata sandi. Butuh mode demo dan database yang ditandai demo. */
 export async function demoLoginAction(_previous: { error?: string }, form: FormData): Promise<{ error?: string }> {
   const role = String(form.get("role"));
   if (!isDemo || !Object.hasOwn(demoAccounts, role)) return { error: queueErrorMessage("NOT_STAFF") };
@@ -68,12 +67,13 @@ export async function demoLoginAction(_previous: { error?: string }, form: FormD
   try {
     const requestHeaders = await headers();
     if (!(await recordAttempt(requestHeaders)).allowed) return { error: tooMany };
-    // Data lama masih bisa dicoba, jadi kegagalan mengisi ulang tidak menghalangi masuk.
-    await refreshDemo(transaction).catch((error: unknown) => console.error("isi ulang demo", error));
-    await auth.api.signInEmail({
-      body: { email: `${login}@sela.test`, password: serverEnv.DEMO_STAFF_PASSWORD! },
-      headers: requestHeaders,
+    await refreshDemo(transaction).catch((error: unknown) => {
+      // Tanpa penanda, isinya mungkin data sungguhan: jangan pernah dibuka tanpa kata sandi.
+      if (error instanceof Error && error.message === DEMO_NOT_READY) throw error;
+      // Selain itu, data lama masih bisa dicoba.
+      console.error("isi ulang demo", error);
     });
+    await auth.api.demoSignIn({ body: { email: `${login}@sela.test` }, headers: requestHeaders });
   } catch (error) {
     console.error("masuk demo", error);
     return { error: "Belum berhasil masuk. Coba lagi." };

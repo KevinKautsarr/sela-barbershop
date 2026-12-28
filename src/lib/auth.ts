@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { createAuth } from "@/lib/auth-config";
 import { asStaff, attempt, pool, type DbResult, type Query } from "@/lib/db";
+import { demoSignIn } from "@/lib/demo/sign-in";
 import { env } from "@/lib/env";
 import { serverEnv } from "@/lib/env.server";
 
@@ -12,7 +13,8 @@ export const auth = createAuth({
   pool,
   secret: serverEnv.BETTER_AUTH_SECRET,
   baseURL: env.NEXT_PUBLIC_SITE_URL,
-  plugins: [nextCookies()],
+  // nextCookies harus terakhir, supaya cookie dari yang lain ikut terkirim.
+  plugins: [demoSignIn(), nextCookies()],
 });
 
 export type StaffRole = "owner" | "cashier" | "barber";

@@ -47,7 +47,7 @@ test("cookie sesi yang diubah ditolak", async () => {
   expect(await auth.api.getSession({ headers: new Headers({ cookie: forged }) })).toBeNull();
 });
 
-test("masuk demo ditolak di situs utama", async () => {
+test("masuk demo ditolak tanpa mode demo", async () => {
   const form = new FormData();
   form.set("role", "owner");
   expect(await demoLoginAction({}, form)).toEqual({ error: "Akun ini tidak punya akses." });

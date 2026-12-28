@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: PageProps<"/antre">) {
   ]);
   return (
     <>
-      <DemoNote />
+      <DemoNote entrance />
       <JoinQueue initial={snapshot} activeToken={activeToken} wanted={{ service: layanan, barber: kapster }} asksContact={!isDemo} />
     </>
   );

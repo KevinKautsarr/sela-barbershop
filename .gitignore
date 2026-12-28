@@ -1,6 +1,7 @@
 # rahasia
 .env*
 !.env.example
+!.env.production
 *.pem
 *.key
 

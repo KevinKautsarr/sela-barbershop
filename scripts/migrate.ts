@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Client } from "pg";
 import { verifiedSsl } from "../src/lib/db/core";
-import { assertLocal, loadDemoEnv, loadLocalEnv, loadNeonEnv } from "./local-env";
+import { assertLocal, loadLocalEnv, loadNeonEnv } from "./local-env";
 
 /** Menerapkan file yang belum pernah diterapkan, satu transaksi per file. */
 export async function migrate(client: Client, folder = "db/migrations"): Promise<string[]> {
@@ -31,13 +31,11 @@ export async function migrate(client: Client, folder = "db/migrations"): Promise
 
 async function main() {
   const neon = process.argv.includes("--neon");
-  const demo = process.argv.includes("--demo");
   const reset = process.argv.includes("--reset");
-  if (demo) loadDemoEnv();
-  else if (neon) loadNeonEnv();
+  if (neon) loadNeonEnv();
   else loadLocalEnv();
   // Migrasi butuh koneksi langsung; alamat pooled Neon berbagi sesi dengan klien lain.
-  const url = neon || demo ? process.env.DATABASE_URL_UNPOOLED : assertLocal(process.env.DATABASE_URL);
+  const url = neon ? process.env.DATABASE_URL_UNPOOLED : assertLocal(process.env.DATABASE_URL);
   if (!url) throw new Error("DATABASE_URL_UNPOOLED belum ada. Jalankan neon env pull.");
   if (reset) assertLocal(url);
 

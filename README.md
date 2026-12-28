@@ -2,7 +2,7 @@
 
 **Potong rambut, tanpa nunggu di tempat.** Pelanggan scan QR, ambil nomor, lalu pergi dulu. Posisi antrean bergerak langsung di HP mereka, di panel kapster, dan di layar TV toko.
 
-**[Coba langsung di sela-barbershop.vercel.app](https://sela-barbershop.vercel.app)**
+**[Coba langsung di sela-barbershop.vercel.app](https://sela-barbershop.vercel.app)**, termasuk [sisi kapster, kasir, dan pemilik](https://sela-barbershop.vercel.app/masuk) tanpa kata sandi.
 
 > Sela adalah barbershop fiktif untuk portofolio. Harga, nama, dan alamat adalah contoh, dan fotonya ilustrasi buatan AI.
 
@@ -95,19 +95,20 @@ npm run seed:staff -- --neon   # butuh BETTER_AUTH_SECRET dan SEED_STAFF_PASSWOR
 
 `npm run dev` dan semua tes selalu memakai database Docker. Build produksi (`npm run build && npm start`) memakai alamat di `.env.local`.
 
-## Situs demo
+## Mode demo
 
-Situs demo memperlihatkan sisi staf tanpa kata sandi: pengunjung memilih peran, lalu memanggil nomor, mencatat pembayaran, dan membaca laporan. Kodenya sama, tetapi pemasangan dan databasenya terpisah, jadi data dari situs utama tidak pernah terlihat di sana.
+Situs yang online adalah demo: di halaman masuk, pengunjung memilih peran tanpa kata sandi, lalu memanggil nomor, mencatat pembayaran, dan membaca laporan.
 
-- Data contoh diisi ulang saat seseorang masuk dan isinya sudah berumur satu jam. Penghapusan hanya berjalan jika `DEMO_MODE=1` dan databasenya ditandai oleh `demo:setup`.
+- Data contoh diisi ulang saat seseorang masuk dan isinya sudah berumur satu jam.
+- Masuk tanpa kata sandi dan pengisian ulang hanya berjalan jika `DEMO_MODE=1` **dan** databasenya ditandai oleh `demo:setup`. Database yang tidak ditandai tidak bisa dibuka atau dikosongkan lewat jalan ini.
 - Kontak tidak diminta maupun disimpan, dan katalog toko hanya bisa dilihat.
 - Isi yang ditinggal lebih dari dua jam membuat layar melambat, supaya tab yang lupa ditutup tidak menghabiskan jatah Neon.
 
 ```bash
-npm run demo:setup -- --demo   # memakai .env.demo.local, menolak alamat database utama
+npm run demo:setup -- --neon   # mengisi data contoh; menolak database yang sudah berisi nomor sungguhan
 ```
 
-Migrasi baru harus diterapkan ke kedua database sebelum kodenya dipasang.
+Untuk toko sungguhan, kosongkan `DEMO_MODE` di `.env.production` dan pakai database baru tanpa `demo:setup`.
 
 ## Tes
 

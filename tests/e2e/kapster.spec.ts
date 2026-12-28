@@ -243,14 +243,9 @@ test("kata sandi bisa dilihat sebelum masuk", async ({ page }) => {
   await expect(password).toHaveAttribute("type", "password");
 });
 
-test("situs utama tidak punya tombol masuk demo", async ({ page }) => {
+test("tanpa mode demo, masuk tetap butuh kata sandi", async ({ page }) => {
   await page.goto("/masuk");
   await expect(page.getByLabel("Kata sandi")).toBeVisible();
   await expect(page.getByRole("button", { name: /Masuk sebagai/ })).toHaveCount(0);
   await expect(page.getByText("Demo: semua data contoh")).toHaveCount(0);
-  // Alamatnya diisi di playwright.config.ts.
-  test.skip(!process.env.CI, "DEMO_URL hanya diisi untuk hasil build");
-  await expect(page.getByRole("link", { name: "Buka demo" })).toHaveAttribute("href", /3\d\d1\/masuk$/);
-  await page.goto("/");
-  await expect(page.getByRole("link", { name: "Coba demo staf" })).toHaveAttribute("href", /3\d\d1\/masuk$/);
 });

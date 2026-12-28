@@ -31,11 +31,11 @@ export default defineConfig({
   ],
   webServer: process.env.CI
     ? [
-        { command: `npm run start -- -p ${port}`, port, env: { DEMO_MODE: "", DEMO_URL: `http://localhost:${demoPort}` } },
+        { command: `npm run start -- -p ${port}`, port, env: { DEMO_MODE: "" } },
         {
           command: `npm run start -- -p ${demoPort}`,
           port: demoPort,
-          env: { DEMO_MODE: "1", DEMO_URL: "", DEMO_STAFF_PASSWORD: process.env.SEED_STAFF_PASSWORD ?? "" },
+          env: { DEMO_MODE: "1" },
         },
       ]
     : { command: `npm run dev -- -p ${port}`, port, reuseExistingServer: true },
