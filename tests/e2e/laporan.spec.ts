@@ -66,3 +66,23 @@ test("rentang tersimpan di alamat, grafik punya tabel", async () => {
   await owner.reload();
   await expect(owner.getByRole("link", { name: "7 hari" })).toHaveAttribute("aria-current", "page");
 });
+
+test("komisi baru berlaku untuk pembayaran berikutnya", async () => {
+  await sell();
+  await owner.goto("/kelola/kapster");
+  await expect(async () => {
+    const toggle = owner.getByRole("button", { name: "Ubah Rian", exact: true });
+    if (await toggle.isVisible()) await toggle.click();
+    await expect(owner.getByRole("form", { name: "Rian" }).getByLabel("Komisi")).toBeVisible({ timeout: 500 });
+  }).toPass();
+  const rian = owner.getByRole("form", { name: "Rian" });
+  await rian.getByLabel("Komisi").fill("101");
+  await rian.getByRole("button", { name: "Simpan" }).click();
+  await expect(rian.getByText("Isi komisi antara 0 dan 100 persen.")).toBeVisible();
+  await rian.getByLabel("Komisi").fill("50");
+  await rian.getByRole("button", { name: "Simpan" }).click();
+  await expect(rian.getByText("Tersimpan")).toBeVisible();
+  await sell();
+  await owner.goto("/kelola/laporan");
+  await expect(commission()).toContainText("Rp40.500");
+});
