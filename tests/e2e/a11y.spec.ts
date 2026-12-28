@@ -1,6 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-import { admin, ids, must, resetDb, signInAs, staffPage, taken } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { admin, checkAccessible as check, ids, must, resetDb, signInAs, staffPage, taken } from "./helpers";
 
 test.beforeEach(() => resetDb());
 
@@ -17,15 +16,6 @@ async function sold() {
   must(await admin.rpc("submit_review", { p_token: ticket.token, p_rating: 4, p_comment: "Rapi dan cepat" }));
 }
 
-async function check(page: Page) {
-  // Warna yang sedang bertransisi bukan keadaan yang dibaca orang.
-  await page.waitForTimeout(250);
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .exclude("nextjs-portal")
-    .analyze();
-  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
-}
 const call = async () => must(await (await signInAs("rian")).rpc("call_next", { p_barber_id: ids.rian }));
 
 test("halaman umum", async ({ page }) => {

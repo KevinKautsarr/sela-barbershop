@@ -95,6 +95,20 @@ npm run seed:staff -- --neon   # butuh BETTER_AUTH_SECRET dan SEED_STAFF_PASSWOR
 
 `npm run dev` dan semua tes selalu memakai database Docker. Build produksi (`npm run build && npm start`) memakai alamat di `.env.local`.
 
+## Situs demo
+
+Situs demo memperlihatkan sisi staf tanpa kata sandi: pengunjung memilih peran, lalu memanggil nomor, mencatat pembayaran, dan membaca laporan. Kodenya sama, tetapi pemasangan dan databasenya terpisah, jadi data dari situs utama tidak pernah terlihat di sana.
+
+- Data contoh diisi ulang saat seseorang masuk dan isinya sudah berumur satu jam. Penghapusan hanya berjalan jika `DEMO_MODE=1` dan databasenya ditandai oleh `demo:setup`.
+- Kontak tidak diminta maupun disimpan, dan katalog toko hanya bisa dilihat.
+- Isi yang ditinggal lebih dari dua jam membuat layar melambat, supaya tab yang lupa ditutup tidak menghabiskan jatah Neon.
+
+```bash
+npm run demo:setup -- --demo   # memakai .env.demo.local, menolak alamat database utama
+```
+
+Migrasi baru harus diterapkan ke kedua database sebelum kodenya dipasang.
+
 ## Tes
 
 ```bash

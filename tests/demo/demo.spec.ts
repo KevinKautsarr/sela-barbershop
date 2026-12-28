@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { admin, demoFilled, ids, must, resetDb } from "../e2e/helpers";
+import { admin, checkAccessible, demoFilled, ids, must, noHorizontalScroll, resetDb } from "../e2e/helpers";
 
 test.beforeEach(async () => {
   await resetDb();
@@ -33,6 +33,18 @@ test("kapster mendapat pelanggan di kursinya", async ({ page }) => {
   await page.waitForURL("**/kapster");
   await expect(page.getByText("Arif").first()).toBeVisible();
   await expect(page.getByText("Demo: semua data contoh")).toBeVisible();
+});
+
+test("bisa dibaca pembaca layar dan teks 200% tetap muat", async ({ page }) => {
+  for (const path of ["/", "/antre", "/masuk"]) {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(path);
+    await expect(page.getByText("Demo: semua data contoh")).toBeVisible();
+    await expect(page.getByRole("link", { name: /demo/i })).toHaveCount(0);
+    await checkAccessible(page);
+    await page.addStyleTag({ content: "html{font-size:200%}" });
+    expect(await noHorizontalScroll(page), path).toBe(true);
+  }
 });
 
 test("isi ulang yang gagal tidak menghalangi masuk", async ({ page }) => {

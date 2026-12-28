@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Court, CourtPage } from "@/components/court";
 import { DemoNote } from "@/components/demo-note";
 import { getStaff } from "@/lib/auth";
-import { isDemo } from "@/lib/demo/mode";
+import { demoEntrance, isDemo } from "@/lib/demo/mode";
 import { DemoLogin } from "./demo-login";
 import { LoginForm } from "./login-form";
 
@@ -25,6 +25,14 @@ export default async function Page() {
         <main className="py-7">
           <h1 className="text-2xl font-semibold">{isDemo ? "Pilih peran untuk dicoba" : "Masuk"}</h1>
           {isDemo ? <DemoLogin /> : <LoginForm />}
+          {demoEntrance && (
+            <p className="mt-6 flex flex-wrap items-center gap-x-2">
+              Hanya ingin melihat-lihat?
+              <a href={demoEntrance} className="inline-flex min-h-12 items-center font-semibold text-lapangan underline decoration-2 underline-offset-4 hover:text-lapangan-tua">
+                Buka demo
+              </a>
+            </p>
+          )}
         </main>
       </CourtPage>
     </>
