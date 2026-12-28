@@ -11,6 +11,17 @@ export function formatIdr(n: number): string {
   return `Rp${idr.format(n)}`;
 }
 
+export function formatCount(n: number): string {
+  return idr.format(n);
+}
+
+const day = new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+/** Tanggal toko ("2026-12-24") menjadi "Kam, 24 Des". */
+export function formatDate(date: string): string {
+  return day.format(new Date(`${date}T00:00:00Z`));
+}
+
 /** Jam toko, misalnya "14.32". */
 export function formatClock(iso: string): string {
   const parts = clock.formatToParts(new Date(iso));

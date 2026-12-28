@@ -16,6 +16,7 @@ const messages = {
   CASH_TOO_LOW: "Uang diterima kurang dari total.",
   EMPTY_SALE: "Pilih nomor atau produk dulu.",
   INVALID_ITEM: "Ada produk yang tidak bisa dijual. Muat ulang daftar.",
+  PRICE_CHANGED: "Harga baru saja berubah. Periksa totalnya, lalu catat lagi.",
   KEY_REUSED: "Pembayaran sebelumnya sudah tercatat. Periksa daftar transaksi sebelum mencatat lagi.",
   UNKNOWN: "Belum berhasil. Coba lagi.",
 } as const;

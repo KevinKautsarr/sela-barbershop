@@ -3,6 +3,7 @@
 import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { Button } from "@/components/button";
 import { LiveBadge } from "@/components/live-badge";
+import { Segmented } from "@/components/segmented";
 import { StaffHeader, StaffLink } from "@/components/staff-header";
 import { StatusPill } from "@/components/status-pill";
 import type { StaffRole } from "@/lib/auth";
@@ -55,6 +56,7 @@ export function Panel({ initial, ownBarberId, role }: Props) {
   return (
     <div className="flex min-h-dvh flex-col">
       <StaffHeader badge={<LiveBadge state={state} serverTime={data.serverTime} />}>
+        {role !== "barber" && <StaffLink href="/kasir">Kasir</StaffLink>}
         {role === "owner" && <StaffLink href="/kelola">Kelola</StaffLink>}
       </StaffHeader>
 
@@ -210,31 +212,19 @@ function StatusSwitch({ barber, onChange }: { barber: PublicBarber; onChange: (s
   const [shown, setShown] = useOptimistic(barber.status);
   const [, startTransition] = useTransition();
   return (
-    <fieldset className="min-w-0">
-      <legend className="sr-only">Status {barber.name}</legend>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-px overflow-hidden rounded-kontrol border border-tepi bg-tepi">
-        {statuses.map(({ value, label }) => (
-          <label
-            key={value}
-            className="relative flex min-h-12 cursor-pointer items-center justify-center bg-garis font-semibold transition-colors duration-180 not-has-checked:hover:bg-matras has-checked:bg-lapangan has-checked:text-garis has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-biru"
-          >
-            <input
-              type="radio"
-              name="status"
-              checked={shown === value}
-              onChange={() =>
-                startTransition(() => {
-                  setShown(value);
-                  onChange(value);
-                })
-              }
-              className="absolute inset-0 cursor-pointer opacity-0"
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <Segmented
+      legend={`Status ${barber.name}`}
+      legendHidden
+      name="status"
+      options={statuses}
+      value={shown}
+      onChange={(value) =>
+        startTransition(() => {
+          setShown(value);
+          onChange(value);
+        })
+      }
+    />
   );
 }
 

@@ -13,6 +13,7 @@ export default async function Layout({ children }: LayoutProps<"/kelola">) {
   return (
     <>
       <StaffHeader>
+        <StaffLink href="/kasir">Kasir</StaffLink>
         <StaffLink href="/kapster">Panel kapster</StaffLink>
       </StaffHeader>
       <Tabs />

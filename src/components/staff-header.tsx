@@ -15,7 +15,7 @@ export function StaffHeader({ badge, children }: { badge?: ReactNode; children?:
     <header className="di-hijau flex flex-wrap items-center gap-x-5 gap-y-1 bg-lapangan px-5 py-2 text-garis print:hidden">
       <span className="angka text-xl">Sela</span>
       {badge}
-      <div className="ml-auto flex items-center gap-5 font-semibold">
+      <div className="ml-auto flex flex-wrap items-center gap-x-5 font-semibold">
         {children}
         <form action={logoutAction}>
           <button type="submit" className="min-h-12 underline-offset-4 hover:underline">
