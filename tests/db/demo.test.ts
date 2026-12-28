@@ -1,8 +1,10 @@
-import { beforeEach, expect, test } from "vitest";
+import { afterAll, beforeEach, expect, test } from "vitest";
 import { refreshDemo } from "@/lib/demo/refresh";
 import { admin, db, demoFilled, ids, must, resetDb, taken } from "./helpers";
 
 beforeEach(() => resetDb());
+// Tes terakhir menonaktifkan satu layanan; demo:day membutuhkan semuanya.
+afterAll(() => resetDb());
 
 const tickets = async () => must(await admin.from("tickets").select("id"));
 
