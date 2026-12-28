@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DemoNote } from "@/components/demo-note";
 import { StaffHeader, StaffLink } from "@/components/staff-header";
 import { requireStaff } from "@/lib/auth";
 import { Tabs } from "./tabs";
@@ -12,6 +13,7 @@ export default async function Layout({ children }: LayoutProps<"/kelola">) {
   await requireStaff(["owner"]);
   return (
     <>
+      <DemoNote />
       <StaffHeader>
         <StaffLink href="/kasir">Kasir</StaffLink>
         <StaffLink href="/kapster">Panel kapster</StaffLink>

@@ -242,3 +242,10 @@ test("kata sandi bisa dilihat sebelum masuk", async ({ page }) => {
   await page.getByRole("button", { name: "Tutup sandi" }).click();
   await expect(password).toHaveAttribute("type", "password");
 });
+
+test("situs utama tidak punya tombol masuk demo", async ({ page }) => {
+  await page.goto("/masuk");
+  await expect(page.getByLabel("Kata sandi")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Masuk sebagai/ })).toHaveCount(0);
+  await expect(page.getByText("Demo: semua data contoh")).toHaveCount(0);
+});

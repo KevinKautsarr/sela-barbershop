@@ -5,12 +5,25 @@ import { APIError } from "better-auth/api";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth, findStaff } from "@/lib/auth";
-import { query } from "@/lib/db";
+import { query, transaction } from "@/lib/db";
+import { isDemo } from "@/lib/demo/mode";
+import { refreshDemo } from "@/lib/demo/refresh";
+import { serverEnv } from "@/lib/env.server";
 import { queueErrorMessage } from "@/lib/queue/errors";
 
 export type LoginState = { email: string; error?: string };
 
-const MAX_FAILURES = 10;
+const MAX_ATTEMPTS = 10;
+const tooMany = "Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.";
+
+/** Dicatat sebelum diperiksa, supaya percobaan yang dikirim serentak ikut terhitung. */
+async function recordAttempt(requestHeaders: Headers): Promise<{ id: string; allowed: boolean }> {
+  const ip = ipAddress({ headers: requestHeaders }) ?? "lokal";
+  await query("delete from public.login_attempts where at < now() - interval '5 minutes'");
+  const [{ id }] = await query<{ id: string }>("insert into public.login_attempts (ip) values ($1) returning id", [ip]);
+  const [{ total }] = await query<{ total: number }>("select count(*)::int as total from public.login_attempts where ip = $1", [ip]);
+  return { id, allowed: total <= MAX_ATTEMPTS };
+}
 
 export async function loginAction(_previous: LoginState, form: FormData): Promise<LoginState> {
   const email = String(form.get("email") ?? "").trim();
@@ -19,17 +32,8 @@ export async function loginAction(_previous: LoginState, form: FormData): Promis
 
   try {
     const requestHeaders = await headers();
-    const ip = ipAddress({ headers: requestHeaders }) ?? "lokal";
-    // Dicatat sebelum diperiksa, supaya tebakan yang dikirim serentak ikut terhitung.
-    await query("delete from public.login_attempts where at < now() - interval '5 minutes'");
-    const [attempt] = await query<{ id: string }>("insert into public.login_attempts (ip) values ($1) returning id", [ip]);
-    const [{ total }] = await query<{ total: number }>(
-      "select count(*)::int as total from public.login_attempts where ip = $1",
-      [ip],
-    );
-    if (total > MAX_FAILURES) {
-      return { email, error: "Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi." };
-    }
+    const attempt = await recordAttempt(requestHeaders);
+    if (!attempt.allowed) return { email, error: tooMany };
 
     const { user, token } = await auth.api.signInEmail({ body: { email, password }, headers: requestHeaders });
     await query("delete from public.login_attempts where id = $1", [attempt.id]);
@@ -47,6 +51,34 @@ export async function loginAction(_previous: LoginState, form: FormData): Promis
     return { email, error: "Belum berhasil masuk. Coba lagi." };
   }
   redirect("/kapster");
+}
+
+const demoAccounts = {
+  owner: { login: "owner", home: "/kelola/laporan" },
+  cashier: { login: "kasir", home: "/kasir" },
+  barber: { login: "rian", home: "/kapster" },
+} as const;
+
+/** Masuk ke akun contoh tanpa kata sandi. Hanya ada di situs demo, yang databasenya terpisah. */
+export async function demoLoginAction(_previous: { error?: string }, form: FormData): Promise<{ error?: string }> {
+  const role = String(form.get("role"));
+  if (!isDemo || !Object.hasOwn(demoAccounts, role)) return { error: queueErrorMessage("NOT_STAFF") };
+  const { login, home } = demoAccounts[role as keyof typeof demoAccounts];
+
+  try {
+    const requestHeaders = await headers();
+    if (!(await recordAttempt(requestHeaders)).allowed) return { error: tooMany };
+    // Data lama masih bisa dicoba, jadi kegagalan mengisi ulang tidak menghalangi masuk.
+    await refreshDemo(transaction).catch((error: unknown) => console.error("isi ulang demo", error));
+    await auth.api.signInEmail({
+      body: { email: `${login}@sela.test`, password: serverEnv.DEMO_STAFF_PASSWORD! },
+      headers: requestHeaders,
+    });
+  } catch (error) {
+    console.error("masuk demo", error);
+    return { error: "Belum berhasil masuk. Coba lagi." };
+  }
+  redirect(home);
 }
 
 export async function logoutAction() {

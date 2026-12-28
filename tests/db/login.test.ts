@@ -1,4 +1,5 @@
 import { beforeEach, expect, test } from "vitest";
+import { demoLoginAction } from "@/app/masuk/actions";
 import { createAuth } from "@/lib/auth-config";
 import { admin, db, must, resetDb } from "./helpers";
 
@@ -44,6 +45,13 @@ test("cookie sesi yang diubah ditolak", async () => {
   const [key, value] = pair.split("=");
   const forged = `${key}=${value.slice(0, 32)}.${"A".repeat(43)}%3D`;
   expect(await auth.api.getSession({ headers: new Headers({ cookie: forged }) })).toBeNull();
+});
+
+test("masuk demo ditolak di situs utama", async () => {
+  const form = new FormData();
+  form.set("role", "owner");
+  expect(await demoLoginAction({}, form)).toEqual({ error: "Akun ini tidak punya akses." });
+  expect(must(await admin.from("auth_session").select("id"))).toEqual([]);
 });
 
 test("pendaftaran akun publik ditutup", async () => {

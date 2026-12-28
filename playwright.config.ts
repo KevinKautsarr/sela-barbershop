@@ -6,9 +6,10 @@ loadLocalEnv();
 assertLocal(process.env.DATABASE_URL);
 
 const port = Number(process.env.E2E_PORT ?? 3000);
+const demoPort = port + 1;
+const phone = { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } };
 
 export default defineConfig({
-  testDir: "tests/e2e",
   // Semua tes berbagi satu database lokal.
   workers: 1,
   timeout: 30_000,
@@ -24,11 +25,18 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "hp", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },
+    { name: "hp", testDir: "tests/e2e", use: phone },
+    // Dua next dev tidak bisa berjalan dari folder yang sama, jadi situs demo hanya diuji dari hasil build.
+    ...(process.env.CI ? [{ name: "demo", testDir: "tests/demo", use: { ...phone, baseURL: `http://localhost:${demoPort}` } }] : []),
   ],
-  webServer: {
-    command: process.env.CI ? `npm run start -- -p ${port}` : `npm run dev -- -p ${port}`,
-    port,
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: process.env.CI
+    ? [
+        { command: `npm run start -- -p ${port}`, port, env: { DEMO_MODE: "" } },
+        {
+          command: `npm run start -- -p ${demoPort}`,
+          port: demoPort,
+          env: { DEMO_MODE: "1", DEMO_STAFF_PASSWORD: process.env.SEED_STAFF_PASSWORD ?? "" },
+        },
+      ]
+    : { command: `npm run dev -- -p ${port}`, port, reuseExistingServer: true },
 });
